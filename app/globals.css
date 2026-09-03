@@ -128,6 +128,7 @@
     --z-map: 0;
     --z-sticky: 30;
     --z-header: 40;
+    --z-cta: 45; /* floating store CTA — above content/header, below dropdowns & overlays */
     --z-dropdown: 50;
     --z-overlay: 1000;
     --z-toast: 1100;

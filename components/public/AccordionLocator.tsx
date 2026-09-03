@@ -7,6 +7,7 @@ import CategoryFilters from './CategoryFilters'
 import RegionGroup from './RegionGroup'
 import EmptyState from './EmptyState'
 import Hero from './Hero'
+import { StoreFab, StoreCtaBand } from './StoreCta'
 import MapDetailSheet from './MapDetailSheet'
 import { filterByCategory, groupByCity, type CategoryId, type POSEntry } from '@/lib/points'
 import {
@@ -196,6 +197,11 @@ export default function AccordionLocator({ points }: Props) {
       {/* Hero — full-bleed, outside the content container; live stat chips */}
       <Hero totalPoints={points.length} regionCount={allRegionCount} vipCount={vipCount} />
 
+      {/* Hero fold sentinel (1px, invisible): while it is on screen the user is
+          still in the hero region and the navbar CTA owns the store link, so
+          the floating CTA stays hidden (components/public/StoreCta.tsx). */}
+      <div data-store-cta-fold="" aria-hidden className="h-px w-full" />
+
       {/* Controls */}
       <section className="container pt-8 md:pt-12">
         <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-sm)] sm:p-4">
@@ -239,7 +245,10 @@ export default function AccordionLocator({ points }: Props) {
       {/* List / Map */}
       <section className="container pt-8 pb-12 md:pt-12">
         {visible.length === 0 ? (
-          <EmptyState onReset={handleReset} />
+          <>
+            <EmptyState onReset={handleReset} />
+            <StoreCtaBand className="mt-4" />
+          </>
         ) : view === 'map' ? (
           <>
             <div
@@ -326,6 +335,19 @@ export default function AccordionLocator({ points }: Props) {
           </div>
         )}
       </section>
+
+      {/* End-of-page conversion moment */}
+      <section className="container pb-12">
+        <StoreCtaBand />
+      </section>
+
+      {/* Persistent store CTA — home page only, single arbitrated instance. */}
+      <StoreFab
+        mapFullscreen={mapMode === 'fullscreen'}
+        sheetOpen={view === 'map' && !!selectedPoint}
+        overMap={view === 'map'}
+        inlineCtaKey={visible.length === 0 ? 'empty' : view}
+      />
     </div>
   )
 }

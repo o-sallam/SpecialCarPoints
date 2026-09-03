@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import ThemeSwitcher from './ThemeSwitcher'
+import { STORE_LABEL, STORE_URL } from '@/lib/store-cta'
 
 export default function Header() {
   const [hidden, setHidden] = useState(false)
@@ -59,12 +60,13 @@ export default function Header() {
         {/* end (left in RTL) — store */}
         <div className="flex items-center justify-end">
           <a
-            href="https://specialcarsa.com/"
+            href={STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
+            data-store-cta="header"
             className="inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-4 py-2 text-sm font-bold text-white shadow-[var(--shadow-sm)] transition-colors hover:bg-[var(--color-primary-hover)]"
           >
-            المتجر
+            {STORE_LABEL}
           </a>
         </div>
       </div>
