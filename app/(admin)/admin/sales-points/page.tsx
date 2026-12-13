@@ -4,13 +4,15 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Plus, Search, Star, X } from 'lucide-react'
+import { Braces, Check, Plus, Search, Star, X } from 'lucide-react'
 import DataTable from '@/components/admin/DataTable'
 import ConfirmModal from '@/components/admin/ConfirmModal'
 import PointTypeBadge from '@/components/admin/PointTypeBadge'
 import { ErrorState, ListPageSkeleton, Spinner } from '@/components/admin/loaders'
 import { Switch } from '@/components/ui/switch'
 import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
+import { copyText } from '@/lib/clipboard'
+import { formatJson, recordToFormValues, toPointJson } from '@/lib/point-json'
 import {
   countByType,
   matchesTypeFilter,
@@ -45,6 +47,7 @@ export default function AdminSalesPointsList() {
   const [bulkType, setBulkType] = useState<PointType>('car_wash')
   const [confirmBulk, setConfirmBulk] = useState(false)
   const [bulkSaving, setBulkSaving] = useState(false)
+  const [copiedId, setCopiedId] = useState<string | null>(null)
 
   const items = data ?? []
 
@@ -102,6 +105,30 @@ export default function AdminSalesPointsList() {
       refresh()
     } else {
       toast.error('تعذر تغيير النوع')
+    }
+  }
+
+  // Copy a point as JSON (same keys as the form's JSON import), ready to paste
+  // into "إدخال عبر JSON" on the new-point page. The list row has the names;
+  // the full record adds the social links.
+  async function handleCopyJson(item: Row) {
+    const id = String(item._id)
+    try {
+      const res = await fetch(`/api/sales-points/${id}`)
+      if (!res.ok) throw new Error()
+      const values = recordToFormValues(await res.json())
+      const cities = values.cityId ? [{ _id: values.cityId, name: String(item.cityName ?? '') }] : []
+      const neighborhoods =
+        values.neighborhoodId && item.neighborhoodName
+          ? [{ _id: values.neighborhoodId, name: String(item.neighborhoodName), cityId: values.cityId }]
+          : []
+      const ok = await copyText(formatJson(toPointJson(values, cities, neighborhoods)))
+      if (!ok) throw new Error()
+      setCopiedId(id)
+      window.setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1600)
+      toast.success('تم نسخ بيانات النقطة بصيغة JSON')
+    } catch {
+      toast.error('تعذر نسخ بيانات النقطة')
     }
   }
 
@@ -307,6 +334,21 @@ export default function AdminSalesPointsList() {
         emptyMessage={narrowed ? 'لا توجد نتائج مطابقة' : 'لا توجد نقاط بعد'}
         onEdit={(item) => router.push(`/admin/sales-points/${item._id}`)}
         onDelete={(item) => setDeleteId(item._id as string)}
+        renderActions={(item) => (
+          <button
+            type="button"
+            onClick={() => handleCopyJson(item)}
+            aria-label={`نسخ بيانات ${String(item.displayName ?? 'النقطة')} بصيغة JSON`}
+            className="inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-background)] hover:text-[var(--color-text)]"
+          >
+            {copiedId === String(item._id) ? (
+              <Check className="h-3.5 w-3.5 text-[var(--color-success)]" aria-hidden="true" />
+            ) : (
+              <Braces className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            JSON
+          </button>
+        )}
         selectedIds={selected}
         onSelectionChange={setSelected}
         rowLabel={(item) => String(item.displayName ?? '')}

@@ -22,6 +22,8 @@ interface DataTableProps {
   data: Record<string, unknown>[]
   onEdit?: (item: Record<string, unknown>) => void
   onDelete?: (item: Record<string, unknown>) => void
+  /** Extra row actions, shown before تعديل / حذف. */
+  renderActions?: (item: Record<string, unknown>) => ReactNode
   emptyMessage?: string
   /** Row selection for bulk actions. Shown when both are given. */
   selectedIds?: ReadonlySet<string>
@@ -60,12 +62,13 @@ export default function DataTable({
   data,
   onEdit,
   onDelete,
+  renderActions,
   emptyMessage = 'لا توجد بيانات',
   selectedIds,
   onSelectionChange,
   rowLabel,
 }: DataTableProps) {
-  const hasActions = Boolean(onEdit || onDelete)
+  const hasActions = Boolean(onEdit || onDelete || renderActions)
   const selectable = Boolean(selectedIds && onSelectionChange)
   const colCount = columns.length + (hasActions ? 1 : 0) + (selectable ? 1 : 0)
 
@@ -144,6 +147,7 @@ export default function DataTable({
               {hasActions && (
                 <TableCell>
                   <div className="flex items-center gap-1">
+                    {renderActions?.(item)}
                     {onEdit && (
                       <button
                         type="button"

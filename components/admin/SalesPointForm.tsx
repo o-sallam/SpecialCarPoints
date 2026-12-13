@@ -3,9 +3,17 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+import { toast } from 'sonner'
 import { FormSkeleton } from '@/components/admin/loaders'
-import { Droplet, MapPin, Store } from 'lucide-react'
-import { POINT_TYPE_LABELS, POINT_TYPES, type PointType } from '@/lib/point-type'
+import { Braces, Copy, Droplet, MapPin, Store } from 'lucide-react'
+import { POINT_TYPE_LABELS, POINT_TYPES } from '@/lib/point-type'
+import { copyText } from '@/lib/clipboard'
+import {
+  emptyFormValues,
+  formatJson,
+  toPointJson,
+  type PointFormValues,
+} from '@/lib/point-json'
 
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -26,6 +34,8 @@ const LocationPickerModal = dynamic(
   () => import('./location-picker/LocationPickerModal'),
   { ssr: false },
 )
+// The JSON editor loads only when opened.
+const PointJsonDialog = dynamic(() => import('./PointJsonDialog'), { ssr: false })
 
 interface CityLike {
   _id: string
@@ -37,71 +47,32 @@ interface NeighborhoodLike {
   cityId: string
 }
 
-export interface SalesPointData {
-  cityId: string
-  neighborhoodId: string | null
-  extraLabel: string | null
-  googleMapUrl: string
-  vip: boolean
-  /** sale_point | car_wash | both — required, defaults to sale_point */
-  type: PointType
-  active: boolean
-  lat: number | null
-  lng: number | null
-  socialLinks: {
-    x: string
-    facebook: string
-    whatsapp: string
-    linkedin: string
-    email: string
-    messenger: string
-    snapchat: string
-  }
-}
+/** The values this form edits; shared with the JSON import (lib/point-json.ts). */
+export type SalesPointData = PointFormValues
 
 interface SalesPointFormProps {
   initialData?: SalesPointData
   onSubmit: (data: SalesPointData) => Promise<void>
   isEditing?: boolean
-}
-
-const defaultSocial = {
-  x: '',
-  facebook: '',
-  whatsapp: '',
-  linkedin: '',
-  email: '',
-  messenger: '',
-  snapchat: '',
+  /** Id of the point being edited (left out of the JSON "nearby point" check). */
+  pointId?: string
 }
 
 const pill =
   'rounded-full bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)] focus:ring-[var(--color-primary)]'
 
-export default function SalesPointForm({ initialData, onSubmit, isEditing }: SalesPointFormProps) {
+export default function SalesPointForm({ initialData, onSubmit, isEditing, pointId }: SalesPointFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [jsonOpen, setJsonOpen] = useState(false)
   const [latError, setLatError] = useState('')
   const [lngError, setLngError] = useState('')
   const [cities, setCities] = useState<CityLike[]>([])
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodLike[]>([])
   const [optionsReady, setOptionsReady] = useState(false)
-  const [form, setForm] = useState<SalesPointData>(
-    initialData || {
-      cityId: '',
-      neighborhoodId: null,
-      extraLabel: null,
-      googleMapUrl: '',
-      vip: false,
-      type: 'sale_point',
-      active: true,
-      lat: null,
-      lng: null,
-      socialLinks: { ...defaultSocial },
-    },
-  )
+  const [form, setForm] = useState<SalesPointData>(initialData || emptyFormValues())
 
   useEffect(() => {
     Promise.all([fetch('/api/cities'), fetch('/api/neighborhoods')])
@@ -155,6 +126,19 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
     update('lng', num)
   }
 
+  // Fill every field from the JSON dialog (the admin still reviews and saves).
+  function applyJson(values: SalesPointData) {
+    setForm(values)
+    setLatError('')
+    setLngError('')
+  }
+
+  async function copyFormJson() {
+    const ok = await copyText(formatJson(toPointJson(form, cities, neighborhoods)))
+    if (ok) toast.success('تم نسخ بيانات النموذج بصيغة JSON')
+    else toast.error('تعذر النسخ')
+  }
+
   function updateSocial(key: string, value: string) {
     setForm((prev) => ({
       ...prev,
@@ -203,6 +187,42 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      {/* JSON shortcut: paste a point, start from the template, or copy one */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 py-3">
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          لديك البيانات جاهزة؟ أدخلها بصيغة JSON بدل تعبئة الحقول واحدًا واحدًا.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={() => setJsonOpen(true)} className="gap-2 rounded-full">
+            <Braces className="h-4 w-4" aria-hidden="true" />
+            إدخال عبر JSON
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={copyFormJson}
+            disabled={!form.cityId}
+            className="gap-2 rounded-full"
+          >
+            <Copy className="h-4 w-4" aria-hidden="true" />
+            نسخ كـ JSON
+          </Button>
+        </div>
+      </div>
+
+      {jsonOpen && (
+        <PointJsonDialog
+          open
+          onOpenChange={setJsonOpen}
+          current={form}
+          cities={cities}
+          neighborhoods={neighborhoods}
+          onApply={applyJson}
+          isEditing={isEditing}
+          pointId={pointId}
+        />
+      )}
+
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-[var(--color-text)]">
           النوع <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
@@ -246,7 +266,15 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>المدينة</Label>
-          <Select value={form.cityId} onValueChange={(v) => update('cityId', v)}>
+          <Select
+            value={form.cityId}
+            onValueChange={(v) =>
+              // a district belongs to one city: clear it when the city changes
+              setForm((prev) =>
+                prev.cityId === v ? prev : { ...prev, cityId: v, neighborhoodId: null },
+              )
+            }
+          >
             <SelectTrigger className={pill}>
               <SelectValue placeholder="اختر المدينة" />
             </SelectTrigger>
@@ -261,7 +289,11 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
         </div>
         <div className="space-y-2">
           <Label>الحي</Label>
+          {/* Keyed by city: when city and district change together (JSON
+              apply), a fresh select mounts with both. Updating in place makes
+              Radix's hidden native <select> miss the new option and report "". */}
           <Select
+            key={form.cityId || 'none'}
             value={form.neighborhoodId ?? ''}
             onValueChange={(v) => update('neighborhoodId', v || null)}
             disabled={!form.cityId}
