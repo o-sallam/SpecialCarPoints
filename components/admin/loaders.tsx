@@ -56,8 +56,7 @@ export function TableSkeleton({ columns = 5, rows = 6, hasActions = true }: Tabl
   const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-2/5', 'w-3/5']
 
   return (
-    <div className="rounded-[var(--radius-lg)] bg-[var(--color-background)] p-2">
-      <div className="overflow-x-auto rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div className="overflow-x-auto rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="min-w-[640px]">
         <div
           className="grid border-b border-[var(--color-border)] bg-[var(--color-background)]"
@@ -85,7 +84,6 @@ export function TableSkeleton({ columns = 5, rows = 6, hasActions = true }: Tabl
             })}
           </div>
         ))}
-      </div>
       </div>
     </div>
   )

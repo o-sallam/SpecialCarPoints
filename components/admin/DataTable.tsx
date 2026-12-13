@@ -40,9 +40,8 @@ export default function DataTable({
   const colCount = columns.length + (hasActions ? 1 : 0)
 
   return (
-    // Rounded body panel on a tinted frame. The inner box clips the header and rows to its corners.
-    <div className="rounded-[var(--radius-lg)] bg-[var(--color-background)] p-2">
-      <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    // One rounded container, like the reference: the header band and rows are clipped to its corners.
+    <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)]">
       <Table>
         <TableHeader>
           <TableRow className="border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-background)]">
@@ -118,7 +117,6 @@ export default function DataTable({
           )}
         </TableBody>
       </Table>
-      </div>
     </div>
   )
 }
