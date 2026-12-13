@@ -18,9 +18,22 @@ interface ConfirmModalProps {
   title: string
   message: string
   loading?: boolean
+  /** Label for the confirm button. Defaults to the delete wording. */
+  confirmLabel?: string
+  /** Label shown while the action is running. Defaults to the delete wording. */
+  loadingLabel?: string
 }
 
-export default function ConfirmModal({ isOpen, onClose, onConfirm, title, message, loading }: ConfirmModalProps) {
+export default function ConfirmModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  loading,
+  confirmLabel = 'حذف',
+  loadingLabel = 'جاري الحذف...',
+}: ConfirmModalProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
@@ -37,7 +50,7 @@ export default function ConfirmModal({ isOpen, onClose, onConfirm, title, messag
             disabled={loading}
             className="bg-red-500 hover:bg-red-600 text-white"
           >
-            {loading ? 'جاري الحذف...' : 'حذف'}
+            {loading ? loadingLabel : confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
