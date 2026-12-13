@@ -1,27 +1,29 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { Inbox } from 'lucide-react'
 import CityForm, { type CityFormData } from '@/components/admin/CityForm'
+import { ErrorState, FormSkeleton } from '@/components/admin/loaders'
+import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
+
+interface CityRecord {
+  name?: string
+  type?: CityFormData['type']
+}
 
 export default function EditCityPage() {
   const params = useParams()
   const router = useRouter()
-  const [initialData, setInitialData] = useState<CityFormData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: record, loading, error, notFound, retry } = useAdminFetch<CityRecord>(
+    `/api/cities/${params.id}`,
+  )
 
-  useEffect(() => {
-    fetch(`/api/cities/${params.id}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.name) {
-          setInitialData({ name: d.name, type: d.type || 'مدينة' })
-        }
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [params.id])
+  const initialData = useMemo<CityFormData | null>(() => {
+    if (!record?.name) return null
+    return { name: record.name, type: record.type || 'مدينة' }
+  }, [record])
 
   async function handleSubmit(data: CityFormData) {
     const res = await fetch(`/api/cities/${params.id}`, {
@@ -41,17 +43,10 @@ export default function EditCityPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="py-12 text-center text-[var(--color-text-secondary)]">جاري التحميل...</div>
-    )
-  }
-
-  if (!initialData) {
-    return (
-      <div className="py-12 text-center text-[var(--color-text-secondary)]">المنطقة غير موجودة</div>
-    )
-  }
+  if (loading) return <FormSkeleton fields={2} />
+  if (notFound) return <ErrorState icon={Inbox} title="المنطقة غير موجودة" message="ربما تم حذفها." />
+  if (error) return <ErrorState message={error} onRetry={retry} />
+  if (!initialData) return <ErrorState icon={Inbox} title="المنطقة غير موجودة" />
 
   return (
     <div>

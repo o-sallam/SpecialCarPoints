@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Download, Upload } from 'lucide-react'
 import ConfirmModal from '@/components/admin/ConfirmModal'
+import { FormSkeleton } from '@/components/admin/loaders'
 
 interface SettingsData {
   storeName: string
@@ -160,7 +161,7 @@ export default function AdminSettings() {
   }
 
   if (loading) {
-    return <div className="text-center py-12 text-[var(--color-text-secondary)]">جاري التحميل...</div>
+    return <FormSkeleton fields={3} />
   }
 
   return (

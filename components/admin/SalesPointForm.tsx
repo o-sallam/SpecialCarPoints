@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
+import { FormSkeleton } from '@/components/admin/loaders'
 import { MapPin } from 'lucide-react'
 
 import { Label } from '@/components/ui/label'
@@ -83,6 +84,7 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
   const [lngError, setLngError] = useState('')
   const [cities, setCities] = useState<CityLike[]>([])
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodLike[]>([])
+  const [optionsReady, setOptionsReady] = useState(false)
   const [form, setForm] = useState<SalesPointData>(
     initialData || {
       cityId: '',
@@ -108,6 +110,7 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
         setCities([])
         setNeighborhoods([])
       })
+      .finally(() => setOptionsReady(true))
   }, [])
 
   function update(field: keyof SalesPointData, value: unknown) {
@@ -189,6 +192,10 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
     { key: 'messenger', label: 'Messenger' },
     { key: 'snapchat', label: 'Snapchat' },
   ] as const
+
+  // Hold the form until the city and neighborhood options arrive, so the
+  // selects never show up empty and then fill in.
+  if (!optionsReady) return <FormSkeleton fields={5} />
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">

@@ -1,27 +1,29 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { Inbox } from 'lucide-react'
 import NeighborhoodForm, { type NeighborhoodFormData } from '@/components/admin/NeighborhoodForm'
+import { ErrorState, FormSkeleton } from '@/components/admin/loaders'
+import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
+
+interface NeighborhoodRecord {
+  name?: string
+  cityId?: string
+}
 
 export default function EditNeighborhoodPage() {
   const params = useParams()
   const router = useRouter()
-  const [initialData, setInitialData] = useState<NeighborhoodFormData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: record, loading, error, notFound, retry } = useAdminFetch<NeighborhoodRecord>(
+    `/api/neighborhoods/${params.id}`,
+  )
 
-  useEffect(() => {
-    fetch(`/api/neighborhoods/${params.id}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && d.name && d.cityId) {
-          setInitialData({ name: d.name, cityId: d.cityId })
-        }
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [params.id])
+  const initialData = useMemo<NeighborhoodFormData | null>(() => {
+    if (!record?.name || !record?.cityId) return null
+    return { name: record.name, cityId: record.cityId }
+  }, [record])
 
   async function handleSubmit(data: NeighborhoodFormData) {
     const res = await fetch(`/api/neighborhoods/${params.id}`, {
@@ -41,17 +43,10 @@ export default function EditNeighborhoodPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="py-12 text-center text-[var(--color-text-secondary)]">جاري التحميل...</div>
-    )
-  }
-
-  if (!initialData) {
-    return (
-      <div className="py-12 text-center text-[var(--color-text-secondary)]">الحي غير موجود</div>
-    )
-  }
+  if (loading) return <FormSkeleton fields={2} />
+  if (notFound) return <ErrorState icon={Inbox} title="الحي غير موجود" message="ربما تم حذفه." />
+  if (error) return <ErrorState message={error} onRetry={retry} />
+  if (!initialData) return <ErrorState icon={Inbox} title="الحي غير موجود" />
 
   return (
     <div>

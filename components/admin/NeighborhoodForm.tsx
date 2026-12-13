@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { FormSkeleton } from '@/components/admin/loaders'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import {
@@ -44,6 +45,7 @@ export default function NeighborhoodForm({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [cities, setCities] = useState<CityOption[]>([])
+  const [optionsReady, setOptionsReady] = useState(false)
   const [form, setForm] = useState<NeighborhoodFormData>(
     initialData || { name: '', cityId: '' },
   )
@@ -53,6 +55,7 @@ export default function NeighborhoodForm({
       .then((r) => r.json())
       .then((c) => setCities(Array.isArray(c) ? c : []))
       .catch(() => setCities([]))
+      .finally(() => setOptionsReady(true))
   }, [])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -75,6 +78,9 @@ export default function NeighborhoodForm({
       setLoading(false)
     }
   }
+
+  // Hold the form until the city options arrive, so the dropdown is never empty.
+  if (!optionsReady) return <FormSkeleton fields={2} />
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">

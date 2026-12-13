@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { Inbox } from 'lucide-react'
 import SalesPointForm, { type SalesPointData } from '@/components/admin/SalesPointForm'
+import { ErrorState, FormSkeleton } from '@/components/admin/loaders'
+import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
 
-const defaultSocial = {
+const defaultSocial: SalesPointData['socialLinks'] = {
   x: '',
   facebook: '',
   whatsapp: '',
@@ -15,33 +18,41 @@ const defaultSocial = {
   snapchat: '',
 }
 
+// The [id] GET returns the raw document. ObjectIds arrive as hex strings.
+interface SalesPointRecord {
+  cityId?: string
+  neighborhoodId?: string | null
+  extraLabel?: string | null
+  googleMapUrl?: string
+  vip?: boolean
+  active?: boolean
+  lat?: number | null
+  lng?: number | null
+  socialLinks?: SalesPointData['socialLinks']
+}
+
 export default function EditSalesPointPage() {
   const params = useParams()
   const router = useRouter()
-  const [initialData, setInitialData] = useState<SalesPointData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: record, loading, error, notFound, retry } = useAdminFetch<SalesPointRecord>(
+    `/api/sales-points/${params.id}`,
+  )
 
-  useEffect(() => {
-    fetch(`/api/sales-points/${params.id}`)
-      .then((r) => r.json())
-      .then((d) => {
-        // The [id] GET returns the raw doc; pick the fields the form edits.
-        // (cityId/neighborhoodId arrive as hex strings, ObjectId->JSON.)
-        setInitialData({
-          cityId: d.cityId || '',
-          neighborhoodId: d.neighborhoodId ?? null,
-          extraLabel: d.extraLabel ?? null,
-          googleMapUrl: d.googleMapUrl || '',
-          vip: !!d.vip,
-          active: d.active !== false,
-          lat: d.lat ?? null,
-          lng: d.lng ?? null,
-          socialLinks: d.socialLinks || { ...defaultSocial },
-        })
-        setLoading(false)
-      })
-      .catch(() => setLoading(false))
-  }, [params.id])
+  // Map the record onto the fields the form edits.
+  const initialData = useMemo<SalesPointData | null>(() => {
+    if (!record) return null
+    return {
+      cityId: record.cityId || '',
+      neighborhoodId: record.neighborhoodId ?? null,
+      extraLabel: record.extraLabel ?? null,
+      googleMapUrl: record.googleMapUrl || '',
+      vip: !!record.vip,
+      active: record.active !== false,
+      lat: record.lat ?? null,
+      lng: record.lng ?? null,
+      socialLinks: record.socialLinks || { ...defaultSocial },
+    }
+  }, [record])
 
   async function handleSubmit(data: SalesPointData) {
     const res = await fetch(`/api/sales-points/${params.id}`, {
@@ -61,17 +72,17 @@ export default function EditSalesPointPage() {
     }
   }
 
-  if (loading) {
-    return <div className="text-center py-12 text-[var(--color-text-secondary)]">جاري التحميل...</div>
+  if (loading) return <FormSkeleton fields={7} />
+  if (notFound) {
+    return <ErrorState icon={Inbox} title="نقطة البيع غير موجودة" message="ربما تم حذفها." />
   }
-
-  if (!initialData) {
-    return <div className="text-center py-12 text-[var(--color-text-secondary)]">نقطة البيع غير موجودة</div>
+  if (error || !initialData) {
+    return <ErrorState message={error ?? undefined} onRetry={retry} />
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[var(--color-text)] mb-6">تعديل نقطة البيع</h1>
+      <h1 className="mb-6 text-2xl font-bold text-[var(--color-text)]">تعديل نقطة البيع</h1>
       <SalesPointForm initialData={initialData} onSubmit={handleSubmit} isEditing />
     </div>
   )

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Spinner } from '@/components/admin/loaders'
 
 export default function AdminLogin() {
   const router = useRouter()
@@ -74,7 +75,14 @@ export default function AdminLogin() {
               disabled={loading}
               className="w-full py-3 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
             >
-              {loading ? 'جاري التحميل...' : 'دخول'}
+              {loading ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <Spinner />
+                  جاري الدخول…
+                </span>
+              ) : (
+                'دخول'
+              )}
             </button>
           </form>
         </div>
