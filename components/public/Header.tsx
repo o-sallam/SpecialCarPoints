@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import ThemeSwitcher from './ThemeSwitcher'
+import BrandLogo from './BrandLogo'
 import { STORE_LABEL, STORE_URL } from '@/lib/store-cta'
 
 /** Fired on window when the header hides or shows: detail { hidden: boolean }. */
@@ -98,18 +99,7 @@ export default function Header() {
           aria-label="Special Car — الصفحة الرئيسية"
           className="flex items-center justify-center justify-self-center"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/special-car-logo.avif"
-            alt="Special Car"
-            className="h-8 w-auto object-contain sm:h-9 dark:hidden"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/darkmode-special-car-logo.png"
-            alt="Special Car"
-            className="hidden h-8 w-auto object-contain sm:h-9 dark:block"
-          />
+          <BrandLogo className="h-8 sm:h-9" sizes="(min-width: 640px) 76px, 68px" />
         </Link>
 
         {/* end (left in RTL) — store */}

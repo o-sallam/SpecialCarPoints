@@ -1,14 +1,14 @@
 import { Mail, MessageCircle } from 'lucide-react'
 import SocialIcons from './SocialIcons'
+import BrandLogo from './BrandLogo'
 
 const STORE_URL = 'https://specialcarsa.com'
 
 /*
- * Brand/trust assets are hotlinked from the store (Salla) CDN using the EXACT
+ * Trust badges are hotlinked from the store (Salla) CDN using the EXACT
  * source URLs. TODO(assets): download + self-host these so the footer doesn't
  * depend on the Salla CDN long-term.
  */
-const LOGO_URL = '/darkmode-special-car-logo.png'
 const COMMERCIAL_REGISTER_URL =
   'https://cdn.salla.network/cdn-cgi/image/fit=scale-down,width=70,height=70,onerror=redirect,format=auto/images/commercial-register.png'
 const TAX_URL = 'https://cdn.salla.network/images/tax.png?v=2.0.5'
@@ -55,18 +55,7 @@ export default function Footer() {
         {/* Centered, symmetric single column */}
         <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
           {/* Brand — logo only (the wordmark already says "Special Car") */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/special-car-logo.avif"
-            alt="Special Car"
-            className="h-16 w-auto max-w-full md:h-20 dark:hidden"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={LOGO_URL}
-            alt="Special Car"
-            className="hidden h-16 w-auto max-w-full md:h-20 dark:block"
-          />
+          <BrandLogo className="h-16 max-w-full md:h-20" sizes="(min-width: 768px) 168px, 135px" />
           <p className="mt-4 max-w-md text-sm leading-relaxed text-[var(--color-text-secondary)]">
             سبيشـل كـار وجهتك الاولى للعناية بسيـارتك تسوق وأنـت في بيـتك..
           </p>
