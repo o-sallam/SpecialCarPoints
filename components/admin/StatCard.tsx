@@ -1,37 +1,18 @@
-import { TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
-
-type ColorScheme = 'default' | 'primary' | 'success' | 'warning'
+import type { LucideIcon } from 'lucide-react'
 
 interface StatCardProps {
   title: string
-  value: number | string
-  description?: string
-  icon?: LucideIcon
-  trend?: {
-    value: number
-    isPositive: boolean
-  }
-  colorScheme?: ColorScheme
-}
-
-// Card tint + icon chip per scheme. Built from the design tokens so both themes work.
-const schemes: Record<ColorScheme, { card: string; chip: string }> = {
-  default: {
-    card: 'border-[var(--color-border)] bg-[var(--color-surface)]',
-    chip: 'bg-[var(--color-background)] text-[var(--color-text-secondary)]',
-  },
-  primary: {
-    card: 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]',
-    chip: 'bg-[var(--color-primary)] text-white',
-  },
-  success: {
-    card: 'border-[var(--color-success)] bg-[var(--color-success-soft)]',
-    chip: 'bg-[var(--color-success)] text-white',
-  },
-  warning: {
-    card: 'border-[var(--color-accent)] bg-[var(--color-accent-soft)]',
-    chip: 'bg-[var(--color-accent)] text-white',
-  },
+  value: number
+  description: string
+  icon: LucideIcon
+  /** Share of the total (0–100). Adds a chip and a mini progress bar. */
+  percentage?: number
+  /** The single highlighted card: accent tint and accent border. */
+  highlight?: boolean
+  /** Color of the icon chip; "success" is the only extra accent. */
+  iconTone?: 'default' | 'success'
+  /** Smaller card for the secondary metrics row. */
+  compact?: boolean
 }
 
 export default function StatCard({
@@ -39,48 +20,68 @@ export default function StatCard({
   value,
   description,
   icon: Icon,
-  trend,
-  colorScheme = 'default',
+  percentage,
+  highlight = false,
+  iconTone = 'default',
+  compact = false,
 }: StatCardProps) {
-  const scheme = schemes[colorScheme]
+  const chip = highlight
+    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
+    : iconTone === 'success'
+      ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
+      : 'bg-[var(--color-background)] text-[var(--color-text-secondary)]'
 
   return (
     <div
-      className={`rounded-[var(--radius-lg)] border-2 p-6 transition-shadow hover:shadow-lg ${scheme.card}`}
+      className={`flex h-full flex-col rounded-[var(--radius-xl)] border p-6 ${
+        compact ? 'min-h-32' : 'min-h-44'
+      } ${
+        highlight
+          ? 'border-[var(--color-primary)] bg-[var(--color-primary-soft)]'
+          : 'border-[var(--color-border)] bg-[var(--color-surface)]'
+      }`}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-[var(--color-text-secondary)]">{title}</p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--color-text)]">{value}</p>
-        </div>
-        {Icon && (
-          <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${scheme.chip}`}
-          >
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </span>
-        )}
+      <div className="flex items-center gap-3">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] ${chip}`}
+        >
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <p className="text-sm text-[var(--color-text-secondary)]">{title}</p>
       </div>
 
-      {(description || trend) && (
-        <div className="mt-4 flex items-center justify-between gap-2 text-xs text-[var(--color-text-secondary)]">
-          {description && <p>{description}</p>}
-          {trend && (
-            <span
-              className={`inline-flex items-center gap-1 font-medium ${
-                trend.isPositive ? 'text-[var(--color-success)]' : 'text-[var(--color-error)]'
-              }`}
+      <p
+        className={`tnum mt-3 font-semibold leading-tight text-[var(--color-text)] ${
+          compact ? 'text-2xl' : 'text-4xl'
+        }`}
+      >
+        <bdi>{value}</bdi>
+      </p>
+
+      <div className="mt-auto pt-2">
+        <p className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--color-text-secondary)]">
+          {percentage !== undefined && (
+            <bdi
+              dir="ltr"
+              className="tnum rounded-full bg-[var(--color-background)] px-2 text-[var(--color-text)]"
             >
-              {trend.isPositive ? (
-                <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {Math.abs(trend.value)}%
-            </span>
+              {percentage}%
+            </bdi>
           )}
-        </div>
-      )}
+          <span>{description}</span>
+        </p>
+        {percentage !== undefined && (
+          <div
+            aria-hidden="true"
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--color-border)]"
+          >
+            <div
+              className="h-full rounded-full bg-[var(--color-primary)]"
+              style={{ width: `${percentage}%` }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

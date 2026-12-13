@@ -372,7 +372,7 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
         >
           {loading ? 'جاري الحفظ...' : isEditing ? 'تحديث' : 'إضافة'}
         </button>

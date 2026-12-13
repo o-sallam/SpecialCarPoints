@@ -15,23 +15,23 @@ interface RecentActivityProps {
 export default function RecentActivity({ items, title }: RecentActivityProps) {
   if (items.length === 0) {
     return (
-      <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-6">
-        <h2 className="text-lg font-bold text-[var(--color-text)] mb-4">{title}</h2>
+      <div className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] border border-[var(--color-border)] p-6">
+        <h2 className="text-lg font-semibold text-[var(--color-text)] mb-4">{title}</h2>
         <p className="text-sm text-[var(--color-text-secondary)]">لا توجد نشاطات حديثة</p>
       </div>
     )
   }
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-6">
-      <h2 className="text-lg font-bold text-[var(--color-text)] mb-4">{title}</h2>
+    <div className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] border border-[var(--color-border)] p-6">
+      <h2 className="text-lg font-semibold text-[var(--color-text)] mb-4">{title}</h2>
 
       <div className="space-y-3">
         {items.map((item) => (
           <Link
             key={item._id}
             href={`/admin/sales-points/${item._id}`}
-            className="block p-3 rounded-[var(--radius-md)] hover:bg-[var(--color-background)] transition-colors"
+            className="block p-3 rounded-[var(--radius-md)] hover:bg-[var(--color-primary-soft)] active:bg-[var(--color-primary-soft)] transition-colors"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
@@ -50,10 +50,10 @@ export default function RecentActivity({ items, title }: RecentActivityProps) {
               </div>
 
               <span
-                className={`text-xs px-2 py-1 rounded-full ${
+                className={`status-pill ${
                   item.type === 'created'
-                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                    : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                    ? 'status-success'
+                    : 'bg-[var(--color-primary-soft)] text-[var(--color-primary)]'
                 }`}
               >
                 {item.type === 'created' ? 'جديد' : 'محدّث'}

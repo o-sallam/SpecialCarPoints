@@ -7,6 +7,7 @@ import StatCard from '@/components/admin/StatCard'
 import RecentActivity from '@/components/admin/RecentActivity'
 import QuickActions from '@/components/admin/QuickActions'
 import CityDistribution from '@/components/admin/CityDistribution'
+import DashboardActions from '@/components/admin/DashboardActions'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,74 +98,85 @@ export default async function AdminDashboard() {
     totalPoints > 0 ? Math.round((cityOnlyPoints / totalPoints) * 100) : 0
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-[var(--color-text)] mb-2">لوحة التحكم</h1>
-        <p className="text-[var(--color-text-secondary)]">نظرة عامة على نقاط بيع Special Car</p>
+    <div className="space-y-6">
+      {/* Header: title at the start, page actions at the end */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-[var(--color-text)]">لوحة التحكم</h1>
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            نظرة عامة على نقاط بيع Special Car
+          </p>
+        </div>
+        <DashboardActions generatedAt={new Date().toISOString()} />
       </div>
 
-      {/* Main Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Primary KPIs */}
+      <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           title="إجمالي نقاط البيع"
           value={totalPoints}
           description="جميع النقاط المسجلة"
           icon={Store}
-          colorScheme="primary"
+          highlight
         />
-
-        <StatCard
-          title="نقاط VIP"
-          value={vipCount}
-          description={`${vipPercentage}% من الإجمالي`}
-          icon={Star}
-          colorScheme="success"
-        />
-
         <StatCard
           title="المدن"
           value={totalCities}
           description="مدن تحتوي على نقاط بيع"
           icon={Building2}
         />
-
         <StatCard
           title="الأحياء"
           value={totalNeighborhoods}
           description="أحياء مسجلة في النظام"
           icon={House}
         />
+        <StatCard
+          title="نقاط VIP"
+          value={vipCount}
+          percentage={vipPercentage}
+          description="من الإجمالي"
+          icon={Star}
+          iconTone="success"
+        />
       </div>
 
-      {/* Secondary Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Secondary metrics */}
+      <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-3">
         <StatCard
-          title="نقاط مع إحداثيات"
-          value={pointsWithCoords}
-          description={`${coordsPercentage}% من النقاط لديها إحداثيات GPS`}
-          icon={Navigation}
-        />
-
-        <StatCard
-          title="نقاط على مستوى المدينة"
-          value={cityOnlyPoints}
-          description={`${cityOnlyPercentage}% بدون تحديد حي`}
-          icon={Landmark}
-        />
-
-        <StatCard
+          compact
           title="نقاط عادية"
           value={totalPoints - vipCount}
-          description={`${100 - vipPercentage}% من الإجمالي`}
+          percentage={totalPoints > 0 ? 100 - vipPercentage : 0}
+          description="من الإجمالي"
           icon={Tag}
+        />
+        <StatCard
+          compact
+          title="نقاط على مستوى المدينة"
+          value={cityOnlyPoints}
+          percentage={cityOnlyPercentage}
+          description="بدون تحديد حي"
+          icon={Landmark}
+        />
+        <StatCard
+          compact
+          title="نقاط مع إحداثيات"
+          value={pointsWithCoords}
+          percentage={coordsPercentage}
+          description="لديها إحداثيات GPS"
+          icon={Navigation}
         />
       </div>
 
       {/* Content Grid: City Distribution + Quick Actions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <CityDistribution cities={topCities} />
+          <CityDistribution
+            cities={topCities}
+            totalCities={cityCountMap.size}
+            totalPoints={totalPoints}
+          />
         </div>
 
         <div>

@@ -103,19 +103,7 @@ export default function AdminSalesPointsList() {
               onCheckedChange={(v) => handleToggleActive(item._id as string, v)}
               aria-label={visible ? 'إخفاء نقطة البيع' : 'إظهار نقطة البيع'}
             />
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                visible
-                  ? 'bg-[var(--color-success-soft)] text-[var(--color-success)]'
-                  : 'bg-[var(--color-background)] text-[var(--color-text-secondary)]'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${
-                  visible ? 'bg-[var(--color-success)]' : 'bg-[var(--color-text-muted)]'
-                }`}
-              />
+            <span className={`status-pill ${visible ? 'status-success' : 'status-danger'}`}>
               {visible ? 'ظاهرة' : 'مخفية'}
             </span>
           </div>
@@ -127,7 +115,7 @@ export default function AdminSalesPointsList() {
       label: 'VIP',
       render: (item: Row) =>
         item.vip ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-accent)]">
+          <span className="status-pill status-warning">
             <Star className="h-3 w-3 fill-current" aria-hidden="true" />
             VIP
           </span>
@@ -168,7 +156,7 @@ export default function AdminSalesPointsList() {
           </label>
           <button
             onClick={() => router.push('/admin/sales-points/new')}
-            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-primary)] transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             إضافة نقطة بيع

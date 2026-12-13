@@ -57,7 +57,7 @@ export default function AdminCitiesList() {
         </div>
         <button
           onClick={() => router.push('/admin/cities/new')}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-primary)] transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           إضافة منطقة

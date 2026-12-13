@@ -21,6 +21,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import ConfirmModal from '@/components/admin/ConfirmModal'
 
 const links: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/admin', label: 'لوحة التحكم', icon: LayoutDashboard },
@@ -47,9 +48,9 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
             key={link.href}
             href={link.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`flex items-center gap-3 rounded-[var(--radius-md)] px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`relative flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] px-4 py-2 text-sm transition active:scale-[0.99] ${
               isActive
-                ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                ? 'bg-[var(--color-primary-soft)] font-semibold text-[var(--color-primary)] before:absolute before:inset-y-2 before:start-0 before:w-[3px] before:rounded-full before:bg-[var(--color-primary)]'
                 : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-background)] hover:text-[var(--color-text)]'
             }`}
           >
@@ -64,6 +65,7 @@ function NavContent({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function Sidebar() {
   const [open, setOpen] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const router = useRouter()
 
   async function handleLogout() {
@@ -71,13 +73,19 @@ export default function Sidebar() {
     router.push('/admin/login')
   }
 
+  // Close the mobile drawer first so only one dialog is open.
+  function askLogout() {
+    setOpen(false)
+    setConfirmLogout(true)
+  }
+
   const brand = (
     <Link href="/admin" className="mb-8 flex items-center gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-white">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-primary)] text-[var(--color-on-primary)]">
         <Car className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="leading-tight">
-        <span className="block text-base font-bold text-[var(--color-text)]">Special Car</span>
+        <span className="block text-base font-semibold text-[var(--color-text)]">Special Car</span>
         <span className="block text-xs text-[var(--color-text-secondary)]">لوحة التحكم</span>
       </span>
     </Link>
@@ -85,8 +93,9 @@ export default function Sidebar() {
 
   const logoutButton = (
     <button
-      onClick={handleLogout}
-      className="mt-4 flex w-full items-center gap-3 rounded-[var(--radius-md)] px-4 py-2.5 text-sm font-medium text-[var(--color-error)] transition-colors hover:bg-[var(--color-error-soft)]"
+      type="button"
+      onClick={askLogout}
+      className="mt-4 flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-md)] px-4 py-2 text-sm text-[var(--color-error)] transition hover:bg-[var(--color-error-soft)] active:scale-[0.99]"
     >
       <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>تسجيل الخروج</span>
@@ -97,7 +106,7 @@ export default function Sidebar() {
     <>
       {/* Mobile top bar — replaces the sidebar below the `md` breakpoint */}
       <div className="md:hidden sticky top-0 z-[var(--z-sticky)] flex items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
-        <span className="flex items-center gap-2 text-lg font-bold text-[var(--color-primary)]">
+        <span className="flex items-center gap-2 text-lg font-semibold text-[var(--color-primary)]">
           <Car className="h-5 w-5" aria-hidden="true" />
           لوحة التحكم
         </span>
@@ -123,11 +132,21 @@ export default function Sidebar() {
       </div>
 
       {/* Desktop sidebar. Sticky so navigation stays visible on long lists. */}
-      <aside className="hidden md:flex w-64 shrink-0 h-screen md:sticky md:top-0 bg-[var(--color-surface)] border-l border-[var(--color-border)] p-6 flex-col">
+      <aside className="hidden md:flex w-64 shrink-0 h-screen md:sticky md:top-0 bg-[var(--color-surface)] border-e border-[var(--color-border)] p-6 flex-col">
         {brand}
         <NavContent />
         {logoutButton}
       </aside>
+
+      <ConfirmModal
+        isOpen={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+        title="تسجيل الخروج"
+        message="هل تريد تسجيل الخروج من لوحة التحكم؟"
+        confirmLabel="تسجيل الخروج"
+        loadingLabel="جاري تسجيل الخروج…"
+      />
     </>
   )
 }

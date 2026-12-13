@@ -48,7 +48,7 @@ export default function ConfirmModal({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={loading}
-            className="bg-red-500 hover:bg-red-600 text-white"
+            className="bg-red-600 hover:bg-red-700 text-white"
           >
             {loading ? loadingLabel : confirmLabel}
           </AlertDialogAction>

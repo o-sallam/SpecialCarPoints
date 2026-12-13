@@ -16,18 +16,18 @@ const actions: Action[] = [
 
 export default function QuickActions() {
   return (
-    <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
-      <h2 className="mb-4 text-lg font-bold text-[var(--color-text)]">إجراءات سريعة</h2>
+    <div className="h-full rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
+      <h2 className="mb-4 text-lg font-semibold text-[var(--color-text)]">إجراءات سريعة</h2>
 
       <div className="grid grid-cols-1 gap-3">
         {actions.map(({ href, label, icon: Icon, primary }) => (
           <Link
             key={href}
             href={href}
-            className={`group flex items-center gap-3 rounded-[var(--radius-md)] border px-4 py-3 transition-colors ${
+            className={`group flex min-h-12 items-center gap-3 rounded-[var(--radius-md)] border px-4 py-2 transition focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] active:scale-[0.99] ${
               primary
-                ? 'border-transparent bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-hover)]'
-                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'
+                ? 'border-transparent bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]'
+                : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]'
             }`}
           >
             <span

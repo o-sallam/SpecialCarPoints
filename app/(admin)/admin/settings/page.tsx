@@ -205,7 +205,7 @@ export default function AdminSettings() {
         <button
           type="submit"
           disabled={saving}
-          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
         >
           {saving ? 'جاري الحفظ...' : 'حفظ'}
         </button>
@@ -222,7 +222,7 @@ export default function AdminSettings() {
             type="button"
             onClick={handleDownloadBackup}
             disabled={downloading || restoring}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-[var(--color-on-primary)] font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             {downloading ? 'جاري التنزيل...' : 'تنزيل نسخة احتياطية'}

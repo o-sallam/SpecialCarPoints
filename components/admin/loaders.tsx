@@ -49,41 +49,40 @@ interface TableSkeletonProps {
   hasActions?: boolean
 }
 
-/** Table placeholder with the same border, header band and row rhythm as DataTable. */
+/** Table placeholder with the same shell, body card and row rhythm as DataTable. */
 export function TableSkeleton({ columns = 5, rows = 6, hasActions = true }: TableSkeletonProps) {
   const total = columns + (hasActions ? 1 : 0)
   const grid = { gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }
   const widths = ['w-3/4', 'w-1/2', 'w-2/3', 'w-2/5', 'w-3/5']
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div className="table-shell">
       <div className="min-w-[640px]">
-        <div
-          className="grid border-b border-[var(--color-border)] bg-[var(--color-background)]"
-          style={grid}
-        >
+        <div className="grid" style={grid}>
           {Array.from({ length: total }, (_, c) => (
             <div key={c} className="px-4 py-3">
               <SkeletonBar className="h-3 w-16" />
             </div>
           ))}
         </div>
-        {Array.from({ length: rows }, (_, r) => (
-          <div key={r} className="grid border-b border-[var(--color-border)] last:border-b-0" style={grid}>
-            {Array.from({ length: total }, (_, c) => {
-              const isAction = hasActions && c === total - 1
-              return (
-                <div key={c} className="px-4 py-4">
-                  {isAction ? (
-                    <SkeletonBar className="h-7 w-24 rounded-full" />
-                  ) : (
-                    <SkeletonBar className={`h-4 ${widths[(r + c) % widths.length]}`} />
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        ))}
+        <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[var(--table-card)]">
+          {Array.from({ length: rows }, (_, r) => (
+            <div key={r} className="grid border-b border-[var(--table-divider)] last:border-b-0" style={grid}>
+              {Array.from({ length: total }, (_, c) => {
+                const isAction = hasActions && c === total - 1
+                return (
+                  <div key={c} className="px-4 py-4">
+                    {isAction ? (
+                      <SkeletonBar className="h-7 w-24 rounded-full" />
+                    ) : (
+                      <SkeletonBar className={`h-4 ${widths[(r + c) % widths.length]}`} />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -124,42 +123,32 @@ export function FormSkeleton({ fields = 4 }: { fields?: number }) {
 /** Dashboard placeholder, matching the stat rows, chart panel and activity lists. */
 export function DashboardSkeleton() {
   return (
-    <LoadingRegion label="جاري تحميل لوحة التحكم…" className="space-y-8">
-      <div className="space-y-2">
-        <SkeletonBar className="h-8 w-48" />
-        <SkeletonBar className="h-4 w-72" />
+    <LoadingRegion label="جاري تحميل لوحة التحكم…" className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-2">
+          <SkeletonBar className="h-7 w-40" />
+          <SkeletonBar className="h-4 w-64" />
+        </div>
+        <SkeletonBar className="h-11 w-44 rounded-full" />
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <SkeletonBar key={i} className="h-36 rounded-[var(--radius-lg)]" />
+          <SkeletonBar key={i} className="h-44 rounded-[var(--radius-xl)]" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <SkeletonBar key={i} className="h-28 rounded-[var(--radius-lg)]" />
+          <SkeletonBar key={i} className="h-40 rounded-[var(--radius-xl)]" />
         ))}
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <SkeletonBar className="h-80 rounded-[var(--radius-lg)] lg:col-span-2" />
-        <SkeletonBar className="h-80 rounded-[var(--radius-lg)]" />
+        <SkeletonBar className="h-80 rounded-[var(--radius-xl)] lg:col-span-2" />
+        <SkeletonBar className="h-80 rounded-[var(--radius-xl)]" />
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SkeletonBar className="h-64 rounded-[var(--radius-lg)]" />
-        <SkeletonBar className="h-64 rounded-[var(--radius-lg)]" />
+        <SkeletonBar className="h-64 rounded-[var(--radius-xl)]" />
+        <SkeletonBar className="h-64 rounded-[var(--radius-xl)]" />
       </div>
-    </LoadingRegion>
-  )
-}
-
-/** Generic page placeholder, used by the admin route-level loading file. */
-export function PageSkeleton() {
-  return (
-    <LoadingRegion className="space-y-6">
-      <div className="space-y-2">
-        <SkeletonBar className="h-7 w-48" />
-        <SkeletonBar className="h-4 w-72" />
-      </div>
-      <SkeletonBar className="h-96 w-full rounded-[var(--radius-lg)]" />
     </LoadingRegion>
   )
 }

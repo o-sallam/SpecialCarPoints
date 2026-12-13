@@ -122,7 +122,7 @@ export default function NeighborhoodForm({
         <button
           type="submit"
           disabled={loading}
-          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] font-medium text-[var(--color-on-primary)] transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {loading ? 'جاري الحفظ...' : isEditing ? 'تحديث' : 'إضافة'}
         </button>
