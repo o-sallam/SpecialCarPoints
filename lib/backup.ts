@@ -1,5 +1,6 @@
 import { revalidateTag } from 'next/cache'
 import { BSON, Db, Document } from 'mongodb'
+import { DEFAULT_POINT_TYPE, isPointType, POINT_TYPES } from '@/lib/point-type'
 
 /*
  * Full-database backup and restore, used by app/api/backup/route.ts.
@@ -92,6 +93,17 @@ export function parseBackup(text: string): BackupData {
       }
     }
     data[name] = docs as Document[]
+  }
+
+  // Backups made before points had a type are restored as sales points, so
+  // restored data passes the collection validator and reads the same as before.
+  for (const doc of data.sales_points) {
+    if (doc.type === undefined || doc.type === null) doc.type = DEFAULT_POINT_TYPE
+    else if (!isPointType(doc.type)) {
+      throw new BackupError(
+        `A sales point has an unknown type "${String(doc.type)}". Allowed: ${POINT_TYPES.join(', ')}.`,
+      )
+    }
   }
 
   // An empty sales_points collection makes the app reseed from data.json on

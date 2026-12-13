@@ -1,45 +1,43 @@
 import Image from 'next/image'
+import { Star } from 'lucide-react'
+import AnimatedNumber from './AnimatedNumber'
+import { arabicNoun, NOUNS } from '@/lib/arabic-count'
 
 /*
  * components/public/Hero.tsx
- * Full-bleed (100vw) hero for the sales-points directory, carrying the
- * premium brand impression + live summary stat chips above the toolbar.
+ * Full-bleed hero with the directory's headline and live stats.
  *
- * Background: /images/hero/sales-points-hero.png — optimized and served
- * responsively by next/image (priority for LCP). The gradient fallback sits
- * behind it (so transparent regions and the pre-load state still look
- * intentional, never a broken-image icon). A dark gradient scrim on top +
- * white title text keep the copy at WCAG-AA contrast over the photo.
+ * Background: /images/hero/sales-points-hero-clean.webp — the hero photo with
+ * the brand logo removed (the header already shows it), served by next/image
+ * (priority, it is the LCP element). A navy scrim, darkest at the bottom,
+ * keeps the white text above WCAG AA over every part of the photo; the stat
+ * cards are translucent navy glass. The hero is dark in both themes.
  */
 
 interface HeroProps {
-  /** live count of all sales points, e.g. 55 */
-  totalPoints: number
-  /** live count of regions, e.g. 21 */
+  /** sale points, including points that are also car washes */
+  salePoints: number
+  /** car washes, including points that are also sale points */
+  carWashes: number
+  /** regions with at least one point */
   regionCount: number
-  /** live count of VIP points */
+  /** VIP points (shown as a small badge) */
   vipCount: number
 }
 
-export default function Hero({ totalPoints, regionCount, vipCount }: HeroProps) {
-  return (
-    <section className="relative w-screen overflow-hidden border-b border-[var(--color-border)] bg-[var(--color-background)]">
-      {/* reserved height — prevents layout shift while (optional) image loads */}
-      <div className="relative min-h-[280px] w-full md:min-h-[380px]">
-        {/* gradient fallback — always rendered so there is never a broken-image icon */}
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(135deg,var(--color-primary-soft),var(--color-background)_52%,var(--color-accent-soft))]"
-        />
+export default function Hero({ salePoints, carWashes, regionCount, vipCount }: HeroProps) {
+  const stats = [
+    { value: salePoints, label: arabicNoun(salePoints, NOUNS.salePoint) },
+    { value: carWashes, label: arabicNoun(carWashes, NOUNS.carWash) },
+    { value: regionCount, label: arabicNoun(regionCount, NOUNS.region) },
+  ]
 
-        {/* hero background — object-cover keeps it edge-to-edge; object-center
-            keeps the focal point framed as the viewport narrows on phones.
-            TODO(asset): this PNG has promotional text baked into the image
-            itself, which competes with our H1. Replace it with a text-free
-            version (same path/name) — the dark scrim + white title below are a
-            safety net, not a substitute. */}
+  return (
+    <section className="relative w-full overflow-hidden border-b border-[var(--color-border)] bg-[#0b1220]">
+      {/* reserved height — no layout shift while the image loads */}
+      <div className="relative min-h-[300px] w-full md:min-h-[380px]">
         <Image
-          src="/images/hero/sales-points-hero.png"
+          src="/images/hero/sales-points-hero-clean.webp"
           alt=""
           fill
           priority
@@ -47,38 +45,44 @@ export default function Hero({ totalPoints, regionCount, vipCount }: HeroProps) 
           className="object-cover object-center"
         />
 
-        {/* dark gradient scrim — sits between the photo and the copy; strongest
-            toward the bottom where it backs the title + cards, so the white
-            title clears WCAG-AA over every part of the busy photo. */}
+        {/* navy scrim: strongest behind the title and cards */}
         <div
           aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.35),rgba(0,0,0,0.65))]"
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to top, rgba(11,18,32,.95), rgba(11,18,32,.55) 50%, rgba(11,18,32,.25))',
+          }}
         />
 
-        {/* title + stat cards */}
-        <div className="relative z-10 container flex min-h-[280px] flex-col justify-center pt-12 pb-6 md:min-h-[380px] md:pt-16 md:pb-8">
-          <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,0.5)] md:text-4xl">
-            تصفّح نقاط البيع حسب المنطقة
+        <div className="container relative z-10 flex min-h-[300px] flex-col justify-end pb-6 pt-14 md:min-h-[380px] md:pb-8">
+          <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-white md:text-4xl">
+            نقاط البيع والمغاسل حسب المنطقة
           </h1>
 
-          {/* live stat cards — always 3-up, even on phones. Translucent panes,
-              no border, no blur: --color-hero-card (gray-lite #85858591 /
-              navy-dark #1a202e91). White/amber text keeps WCAG-AA over the
-              busy photo in both themes. */}
-          <div className="mt-6 flex flex-nowrap items-stretch gap-2 md:mt-8 md:gap-3">
-            <div className="flex-1 min-w-0 rounded-[var(--radius-lg)] border-0 bg-[var(--color-hero-card)] px-3 py-4 text-center shadow-[var(--shadow-md)] md:px-5">
-              <div className="tnum text-2xl font-extrabold leading-none text-white">{totalPoints}</div>
-              <div className="mt-1.5 text-xs font-medium text-white/70">نقطة بيع</div>
-            </div>
-            <div className="flex-1 min-w-0 rounded-[var(--radius-lg)] border-0 bg-[var(--color-hero-card)] px-3 py-4 text-center shadow-[var(--shadow-md)] md:px-5">
-              <div className="tnum text-2xl font-extrabold leading-none text-white">{regionCount}</div>
-              <div className="mt-1.5 text-xs font-medium text-white/70">منطقة</div>
-            </div>
-            <div className="flex-1 min-w-0 rounded-[var(--radius-lg)] border-0 bg-[var(--color-hero-card)] px-3 py-4 text-center shadow-[var(--shadow-md)] md:px-5">
-              <div className="tnum text-2xl font-extrabold leading-none text-[#fcd34d]">{vipCount}</div>
-              <div className="mt-1.5 text-xs font-bold text-[#fcd34d]/90">نقطة VIP</div>
-            </div>
-          </div>
+          {vipCount > 0 && (
+            <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-[var(--radius-pill)] border border-[rgba(251,191,36,0.35)] bg-[rgba(251,191,36,0.14)] px-3 py-1 text-xs font-bold text-[#fbbf24]">
+              <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
+              <span>
+                <span className="tnum">{vipCount}</span> {arabicNoun(vipCount, NOUNS.point)} VIP
+              </span>
+            </p>
+          )}
+
+          {/* live stats — always three across, even on phones */}
+          <dl className="mt-5 grid grid-cols-3 gap-2 md:mt-6 md:max-w-xl md:gap-3">
+            {stats.map((s) => (
+              <div
+                key={s.label}
+                className="flex min-w-0 flex-col-reverse items-center rounded-[var(--radius-lg)] border border-[rgba(255,255,255,0.12)] bg-[rgba(11,18,32,0.7)] px-2 py-3.5 text-center [-webkit-backdrop-filter:blur(8px)] [backdrop-filter:blur(8px)] md:px-4"
+              >
+                <dt className="mt-1.5 truncate text-xs font-medium text-white/80">{s.label}</dt>
+                <dd className="text-2xl font-extrabold leading-none text-white">
+                  <AnimatedNumber value={s.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </section>

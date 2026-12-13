@@ -22,6 +22,8 @@ interface ConfirmModalProps {
   confirmLabel?: string
   /** Label shown while the action is running. Defaults to the delete wording. */
   loadingLabel?: string
+  /** danger (default) for destructive actions, primary for everything else. */
+  tone?: 'danger' | 'primary'
 }
 
 export default function ConfirmModal({
@@ -33,6 +35,7 @@ export default function ConfirmModal({
   loading,
   confirmLabel = 'حذف',
   loadingLabel = 'جاري الحذف...',
+  tone = 'danger',
 }: ConfirmModalProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -48,7 +51,11 @@ export default function ConfirmModal({
           <AlertDialogAction
             onClick={onConfirm}
             disabled={loading}
-            className="bg-red-600 hover:bg-red-700 text-white"
+            className={
+              tone === 'danger'
+                ? 'bg-red-600 hover:bg-red-700 text-white'
+                : 'bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]'
+            }
           >
             {loading ? loadingLabel : confirmLabel}
           </AlertDialogAction>

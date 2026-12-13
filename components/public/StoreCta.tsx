@@ -39,6 +39,8 @@ interface StoreFabProps {
   overMap: boolean
   /** changes whenever an inline CTA can have mounted/unmounted */
   inlineCtaKey?: string | number | boolean
+  /** the list/map pill is showing: on phones, sit above it instead of beside it */
+  raised?: boolean
 }
 
 export function StoreFab({
@@ -46,6 +48,7 @@ export function StoreFab({
   sheetOpen,
   overMap,
   inlineCtaKey,
+  raised = false,
 }: StoreFabProps) {
   // initial: true → SSR and first paint assume the navbar owns the CTA, so the
   // FAB never flashes at the top of the page before the observers report.
@@ -76,31 +79,39 @@ export function StoreFab({
   const active = slot === 'fab'
 
   return (
-    <a
-      href={STORE_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-store-cta="fab"
-      aria-hidden={!active}
-      tabIndex={active ? 0 : -1}
+    // position: logical inline-end + safe-area aware, above content/header,
+    // below dropdowns (50), the fullscreen map (1000) and the sheet (1001).
+    // The wrapper lifts the button above the list/map pill on phones.
+    <div
       className={[
-        // position: logical inline-end + safe-area aware, above content/header,
-        // below dropdowns (50), the fullscreen map (1000) and the sheet (1001).
-        'fixed bottom-[calc(var(--space-4)+env(safe-area-inset-bottom))] end-[var(--space-4)] z-[var(--z-cta)] md:bottom-[var(--space-6)] md:end-[var(--space-6)]',
-        // shape — matches the navbar CTA (pill, primary, bold) at a 48px tap target
-        'inline-flex min-h-[48px] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-5 text-sm font-bold text-white',
-        'transition-[opacity,transform] duration-[var(--duration)] ease-[var(--ease-out)] motion-reduce:transition-none motion-reduce:transform-none',
-        'hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]',
-        overMap ? 'shadow-[var(--shadow-lg)] ring-1 ring-black/10' : 'shadow-[var(--shadow-md)]',
-        active
-          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-          : 'pointer-events-none translate-y-3 scale-95 opacity-0',
+        'pointer-events-none fixed bottom-[calc(var(--space-4)+env(safe-area-inset-bottom))] end-[var(--space-4)] z-[var(--z-cta)] md:bottom-[var(--space-6)] md:end-[var(--space-6)]',
+        'transition-transform duration-[var(--dur-base)] ease-[var(--ease-standard)] motion-reduce:transition-none',
+        raised ? 'max-md:-translate-y-[60px]' : '',
       ].join(' ')}
     >
-      <Store className="h-[18px] w-[18px]" aria-hidden />
-      <span className="whitespace-nowrap">{STORE_LABEL}</span>
-      <span className="sr-only">({STORE_NEW_TAB_HINT})</span>
-    </a>
+      <a
+        href={STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-store-cta="fab"
+        aria-hidden={!active}
+        tabIndex={active ? 0 : -1}
+        className={[
+          // shape — matches the navbar CTA (pill, button blue, bold) at a 48px tap target
+          'inline-flex min-h-[48px] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-button)] px-5 text-sm font-bold text-[var(--color-on-button)]',
+          'transition-[opacity,transform] duration-[var(--dur-base)] ease-[var(--ease-out)] motion-reduce:transition-none motion-reduce:transform-none',
+          'hover:bg-[var(--color-button-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]',
+          overMap ? 'shadow-[var(--shadow-lg)] ring-1 ring-black/10' : 'shadow-[var(--shadow-md)]',
+          active
+            ? 'pointer-events-auto translate-y-0 scale-100 opacity-100 active:scale-[0.97]'
+            : 'pointer-events-none translate-y-3 scale-95 opacity-0',
+        ].join(' ')}
+      >
+        <Store className="h-[18px] w-[18px]" aria-hidden />
+        <span className="whitespace-nowrap">{STORE_LABEL}</span>
+        <span className="sr-only">({STORE_NEW_TAB_HINT})</span>
+      </a>
+    </div>
   )
 }
 
@@ -130,7 +141,7 @@ export function StoreCtaBand({ className = '' }: { className?: string }) {
         href={STORE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-sm)] transition-colors duration-[var(--duration)] hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]"
+        className="press inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-button)] px-5 text-sm font-bold text-[var(--color-on-button)] shadow-[var(--shadow-sm)] hover:bg-[var(--color-button-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-background)]"
       >
         <Store className="h-[18px] w-[18px]" aria-hidden />
         <span className="whitespace-nowrap">زيارة المتجر</span>

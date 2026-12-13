@@ -7,6 +7,7 @@ import { Inbox } from 'lucide-react'
 import SalesPointForm, { type SalesPointData } from '@/components/admin/SalesPointForm'
 import { ErrorState, FormSkeleton } from '@/components/admin/loaders'
 import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
+import { normalizePointType } from '@/lib/point-type'
 
 const defaultSocial: SalesPointData['socialLinks'] = {
   x: '',
@@ -25,6 +26,7 @@ interface SalesPointRecord {
   extraLabel?: string | null
   googleMapUrl?: string
   vip?: boolean
+  type?: string
   active?: boolean
   lat?: number | null
   lng?: number | null
@@ -47,6 +49,7 @@ export default function EditSalesPointPage() {
       extraLabel: record.extraLabel ?? null,
       googleMapUrl: record.googleMapUrl || '',
       vip: !!record.vip,
+      type: normalizePointType(record.type),
       active: record.active !== false,
       lat: record.lat ?? null,
       lng: record.lng ?? null,

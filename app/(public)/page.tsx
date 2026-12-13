@@ -3,6 +3,7 @@ import { getCitiesById } from '@/lib/data/cities'
 import { getNeighborhoodsById } from '@/lib/data/neighborhoods'
 import AccordionLocator from '@/components/public/AccordionLocator'
 import { composeDisplayName, isActive, type POSEntry } from '@/lib/points'
+import { normalizePointType } from '@/lib/point-type'
 
 // Fallback ceiling only. Primary freshness is driven by the "places" data
 // cache tag (busted by revalidateTag('places') on every sales-point write),
@@ -40,6 +41,7 @@ export default async function HomePage() {
         extraLabel,
         displayName: composeDisplayName(cityName, cityType, neighborhoodName, extraLabel),
         vip: p.vip,
+        type: normalizePointType(p.type),
         googleMapUrl: p.googleMapUrl,
         lat: p.lat ?? null,
         lng: p.lng ?? null,

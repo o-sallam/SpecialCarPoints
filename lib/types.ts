@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb'
+import type { PointType } from '@/lib/point-type'
 
 export interface SalesPoint {
   _id: ObjectId
@@ -11,6 +12,9 @@ export interface SalesPoint {
   extraLabel: string | null
   googleMapUrl: string
   vip: boolean
+  /** sale_point | car_wash | both. Documents from before the field read as
+   *  sale_point (lib/point-type.normalizePointType). */
+  type: PointType
   /** visibility flag — only active points are shown publicly. Older docs
    *  without this field are treated as active (see lib/points.isActive). */
   active?: boolean

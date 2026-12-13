@@ -1,6 +1,6 @@
 'use client'
 
-import { ReactNode } from 'react'
+import { ReactNode, useEffect, useRef } from 'react'
 import { Inbox, Pencil, Trash2 } from 'lucide-react'
 import {
   Table,
@@ -23,6 +23,32 @@ interface DataTableProps {
   onEdit?: (item: Record<string, unknown>) => void
   onDelete?: (item: Record<string, unknown>) => void
   emptyMessage?: string
+  /** Row selection for bulk actions. Shown when both are given. */
+  selectedIds?: ReadonlySet<string>
+  onSelectionChange?: (ids: Set<string>) => void
+  /** Accessible name for a row's checkbox, e.g. the point's name. */
+  rowLabel?: (item: Record<string, unknown>) => string
+}
+
+const checkbox =
+  'h-4 w-4 cursor-pointer rounded-[var(--radius-xs)] accent-[var(--color-primary)] align-middle'
+
+/** Header checkbox that also shows the "some rows selected" state. */
+function SelectAll({ checked, indeterminate, onChange }: { checked: boolean; indeterminate: boolean; onChange: (v: boolean) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      className={checkbox}
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      aria-label="تحديد كل الصفوف الظاهرة"
+    />
+  )
 }
 
 /*
@@ -35,14 +61,46 @@ export default function DataTable({
   onEdit,
   onDelete,
   emptyMessage = 'لا توجد بيانات',
+  selectedIds,
+  onSelectionChange,
+  rowLabel,
 }: DataTableProps) {
   const hasActions = Boolean(onEdit || onDelete)
-  const colCount = columns.length + (hasActions ? 1 : 0)
+  const selectable = Boolean(selectedIds && onSelectionChange)
+  const colCount = columns.length + (hasActions ? 1 : 0) + (selectable ? 1 : 0)
+
+  const ids = data.map((item) => String(item._id))
+  const selectedCount = selectable ? ids.filter((id) => selectedIds!.has(id)).length : 0
+
+  function toggleAll(on: boolean) {
+    const next = new Set(selectedIds)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
+    onSelectionChange!(next)
+  }
+
+  function toggleOne(id: string, on: boolean) {
+    const next = new Set(selectedIds)
+    if (on) next.add(id)
+    else next.delete(id)
+    onSelectionChange!(next)
+  }
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
+          {selectable && (
+            <TableHead className="w-10">
+              <SelectAll
+                checked={ids.length > 0 && selectedCount === ids.length}
+                indeterminate={selectedCount > 0 && selectedCount < ids.length}
+                onChange={toggleAll}
+              />
+            </TableHead>
+          )}
           {columns.map((col) => (
             <TableHead key={col.key}>{col.label}</TableHead>
           ))}
@@ -63,7 +121,21 @@ export default function DataTable({
           </TableRow>
         ) : (
           data.map((item, i) => (
-            <TableRow key={(item._id as string) ?? i}>
+            <TableRow
+              key={(item._id as string) ?? i}
+              data-state={selectable && selectedIds!.has(String(item._id)) ? 'selected' : undefined}
+            >
+              {selectable && (
+                <TableCell className="w-10">
+                  <input
+                    type="checkbox"
+                    className={checkbox}
+                    checked={selectedIds!.has(String(item._id))}
+                    onChange={(e) => toggleOne(String(item._id), e.target.checked)}
+                    aria-label={`تحديد ${rowLabel ? rowLabel(item) : 'الصف'}`}
+                  />
+                </TableCell>
+              )}
               {columns.map((col) => (
                 <TableCell key={col.key}>
                   {col.render ? col.render(item) : String(item[col.key] ?? '')}

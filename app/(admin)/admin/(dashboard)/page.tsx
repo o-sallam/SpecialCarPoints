@@ -1,4 +1,4 @@
-import { Building2, House, Landmark, Navigation, Star, Store, Tag } from 'lucide-react'
+import { Building2, Droplet, House, Landmark, Navigation, Star, Store, Tag } from 'lucide-react'
 import { connectToDatabase } from '@/lib/mongodb'
 import { getCitiesById } from '@/lib/data/cities'
 import { getNeighborhoodsById } from '@/lib/data/neighborhoods'
@@ -22,6 +22,7 @@ export default async function AdminDashboard() {
     totalNeighborhoods,
     pointsWithCoords,
     cityOnlyPoints,
+    carWashCount,
     recentlyCreated,
     recentlyUpdated,
     salesPoints,
@@ -37,6 +38,8 @@ export default async function AdminDashboard() {
       lng: { $exists: true, $ne: null },
     }),
     db.collection('sales_points').countDocuments({ neighborhoodId: null }),
+    // car washes, including points that are both (points without a type are sales points)
+    db.collection('sales_points').countDocuments({ type: { $in: ['car_wash', 'both'] } }),
     db.collection('sales_points').find({}).sort({ createdAt: -1 }).limit(5).toArray(),
     db.collection('sales_points').find({}).sort({ updatedAt: -1 }).limit(5).toArray(),
     db.collection('sales_points').find({}).toArray(),
@@ -96,6 +99,7 @@ export default async function AdminDashboard() {
     totalPoints > 0 ? Math.round((pointsWithCoords / totalPoints) * 100) : 0
   const cityOnlyPercentage =
     totalPoints > 0 ? Math.round((cityOnlyPoints / totalPoints) * 100) : 0
+  const carWashPercentage = totalPoints > 0 ? Math.round((carWashCount / totalPoints) * 100) : 0
 
   return (
     <div className="space-y-6">
@@ -113,9 +117,9 @@ export default async function AdminDashboard() {
       {/* Primary KPIs */}
       <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="إجمالي نقاط البيع"
+          title="إجمالي النقاط"
           value={totalPoints}
-          description="جميع النقاط المسجلة"
+          description="نقاط البيع والمغاسل"
           icon={Store}
           highlight
         />
@@ -142,7 +146,15 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Secondary metrics */}
-      <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-3">
+      <div className="grid auto-rows-fr grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          compact
+          title="المغاسل"
+          value={carWashCount}
+          percentage={carWashPercentage}
+          description="من الإجمالي"
+          icon={Droplet}
+        />
         <StatCard
           compact
           title="نقاط عادية"

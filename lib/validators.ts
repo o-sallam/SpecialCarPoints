@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ObjectId } from 'mongodb'
 import { isFiniteInRange, LAT_RANGE, LNG_RANGE } from '@/lib/coordinates'
+import { POINT_TYPES } from '@/lib/point-type'
 
 export const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -22,6 +23,10 @@ export const salesPointSchema = z.object({
   extraLabel: z.string().nullable().optional(),
   googleMapUrl: z.string().url('Invalid Google Maps URL'),
   vip: z.boolean(),
+  // sale_point | car_wash | both; unknown values are rejected. Optional so old
+  // clients keep working: create defaults it to sale_point, and an update
+  // without it leaves the stored type unchanged.
+  type: z.enum(POINT_TYPES).optional(),
   // active defaults to true when absent (backward-compat for old clients).
   active: z.boolean().default(true),
   lat: z.number().finite().nullable(),
@@ -83,4 +88,13 @@ export const neighborhoodSchema = z.object({
   cityId: z.string().refine((v) => ObjectId.isValid(v), {
     message: 'Invalid cityId',
   }),
+})
+
+// Admin bulk action: set the type of several points at once.
+export const bulkTypeSchema = z.object({
+  ids: z
+    .array(z.string().refine((v) => ObjectId.isValid(v), { message: 'Invalid id' }))
+    .min(1, 'Select at least one point')
+    .max(1000),
+  type: z.enum(POINT_TYPES),
 })

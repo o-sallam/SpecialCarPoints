@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { FormSkeleton } from '@/components/admin/loaders'
-import { MapPin } from 'lucide-react'
+import { Droplet, MapPin, Store } from 'lucide-react'
+import { POINT_TYPE_LABELS, POINT_TYPES, type PointType } from '@/lib/point-type'
 
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -42,6 +43,8 @@ export interface SalesPointData {
   extraLabel: string | null
   googleMapUrl: string
   vip: boolean
+  /** sale_point | car_wash | both — required, defaults to sale_point */
+  type: PointType
   active: boolean
   lat: number | null
   lng: number | null
@@ -92,6 +95,7 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
       extraLabel: null,
       googleMapUrl: '',
       vip: false,
+      type: 'sale_point',
       active: true,
       lat: null,
       lng: null,
@@ -199,6 +203,46 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing }: Sal
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-[var(--color-text)]">
+          النوع <span className="text-[var(--color-error)]" aria-hidden="true">*</span>
+          <span className="sr-only">(مطلوب)</span>
+        </legend>
+        <div
+          role="radiogroup"
+          aria-label="النوع"
+          aria-required="true"
+          className="grid grid-cols-3 gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] p-1"
+        >
+          {POINT_TYPES.map((t) => {
+            const on = form.type === t
+            return (
+              <label
+                key={t}
+                className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--color-primary)] ${
+                  on
+                    ? 'bg-[var(--color-primary)] font-semibold text-[var(--color-on-primary)]'
+                    : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="point-type"
+                  value={t}
+                  checked={on}
+                  onChange={() => update('type', t)}
+                  className="sr-only"
+                  required
+                />
+                {t !== 'car_wash' && <Store className="h-4 w-4" aria-hidden="true" />}
+                {t !== 'sale_point' && <Droplet className="h-4 w-4" aria-hidden="true" />}
+                {POINT_TYPE_LABELS[t]}
+              </label>
+            )
+          })}
+        </div>
+      </fieldset>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>المدينة</Label>

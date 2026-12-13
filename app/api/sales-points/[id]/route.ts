@@ -6,6 +6,7 @@ import { getCitiesById } from '@/lib/data/cities'
 import { getNeighborhoodsById } from '@/lib/data/neighborhoods'
 import { getSession } from '@/lib/session'
 import { salesPointSchema } from '@/lib/validators'
+import { normalizePointType } from '@/lib/point-type'
 import { z } from 'zod'
 
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
@@ -26,7 +27,8 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     // Return the raw doc so the edit form can populate cityId/neighborhoodId/
     // extraLabel directly. (ObjectId/Date serialize to hex/ISO via toJSON.)
-    return NextResponse.json(doc)
+    // `type` is filled in for documents written before the field existed.
+    return NextResponse.json({ ...doc, type: normalizePointType(doc.type) })
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
@@ -75,6 +77,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
         extraLabel: data.extraLabel ?? null,
         googleMapUrl: data.googleMapUrl,
         vip: data.vip,
+        // Only when sent: an older client that does not know about `type`
+        // must not reset a car wash back to a sales point.
+        ...(data.type ? { type: data.type } : {}),
         active: data.active,
         lat: data.lat,
         lng: data.lng,

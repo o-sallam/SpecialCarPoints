@@ -1,6 +1,7 @@
 'use client'
 
 import { toWhatsAppLink, isCallablePhone, type POSEntry } from '@/lib/points'
+import { PointBadges, PointTypeTile } from './PointBadges'
 
 interface Props {
   entry: POSEntry
@@ -9,9 +10,10 @@ interface Props {
 }
 
 /*
- * EntryCard — one POS row inside an expanded region.
- * Action icons are field-driven: each renders only when its data exists
- * (graceful hide), matching the reference behavior for missing phone numbers.
+ * EntryCard — one point inside an expanded region: type tile (VIP star on its
+ * corner), name, type/VIP badges and location, then the action icons.
+ * The main area is a button (show the point on the map); the action icons are
+ * separate links and render only when their data exists.
  */
 export default function EntryCard({ entry, isSelected, onSelect }: Props) {
   const phone = (entry.phone ?? '').trim()
@@ -23,50 +25,44 @@ export default function EntryCard({ entry, isSelected, onSelect }: Props) {
   const showWhatsApp = whatsapp.length > 0
   const showEmail = email.length > 0
 
+  const location = entry.neighborhoodName ? `حي ${entry.neighborhoodName}` : entry.extraLabel
+
   return (
     <div
-      onClick={() => onSelect?.(entry._id)}
       className={[
-        'group flex items-center gap-3 rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-3 transition-all duration-[var(--duration)] ease-[var(--ease)] sm:p-4',
+        'cv-entry flex items-center gap-2 rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-2.5 transition-[border-color,background-color,box-shadow] duration-[var(--dur-fast)] sm:p-3',
         isSelected
           ? 'border-[var(--color-primary)] ring-1 ring-[var(--color-primary)]'
-          : 'border-[var(--color-border)] hover:-translate-y-0.5 hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-surface-raised)] hover:shadow-[var(--shadow-md)]',
-        onSelect ? 'cursor-pointer' : '',
+          : 'border-[var(--color-border)] hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-sm)]',
       ].join(' ')}
     >
-      {/* Accent stripe by tier */}
-      <span
-        aria-hidden
-        className={[
-          'h-9 w-1 shrink-0 rounded-[var(--radius-pill)]',
-          entry.vip ? 'bg-[var(--color-accent)]' : 'bg-[var(--color-border-strong)]',
-        ].join(' ')}
-      />
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <h4 className="truncate text-sm font-bold text-[var(--color-text)]">{entry.displayName}</h4>
-          {entry.vip && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[var(--color-accent-hover)]">
-              VIP
+      <button
+        type="button"
+        onClick={() => onSelect?.(entry._id)}
+        disabled={!onSelect}
+        aria-label={`عرض ${entry.displayName} على الخريطة`}
+        className="press flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-sm)] p-0.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+      >
+        <PointTypeTile type={entry.type} vip={entry.vip} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-[var(--color-text)]">{entry.displayName}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <PointBadges type={entry.type} vip={entry.vip} />
+            <span className="truncate text-xs text-[var(--color-text-secondary)]">
+              {entry.cityName}
+              {location ? ` • ${location}` : ''}
             </span>
-          )}
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-text-secondary)]">
-          <span className="truncate">
-            {entry.cityName}
-            {entry.neighborhoodName ? <span className="text-[var(--color-text-muted)]"> • حي {entry.neighborhoodName}</span> : entry.extraLabel ? <span className="text-[var(--color-text-muted)]"> • {entry.extraLabel}</span> : null}
           </span>
-        </div>
-      </div>
+        </span>
+      </button>
 
       {/* Actions */}
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center">
         <ActionIcon
           label="الاتجاهات"
           href={entry.googleMapUrl}
           external
-          className="hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+          className="hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)]"
         >
           <path d="M9 20 3 17V4l6 3M9 7l6 3 6-3v13l-6 3-6-3Zm0 0v13m6-10v13" />
         </ActionIcon>
@@ -75,7 +71,7 @@ export default function EntryCard({ entry, isSelected, onSelect }: Props) {
           <ActionIcon
             label="اتصال"
             href={`tel:${callTarget.replace(/\s+/g, '')}`}
-            className="hover:text-[var(--color-success)] hover:bg-[var(--color-success-soft)]"
+            className="hover:bg-[var(--color-success-soft)] hover:text-[var(--color-success)]"
           >
             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z" />
           </ActionIcon>
@@ -86,7 +82,7 @@ export default function EntryCard({ entry, isSelected, onSelect }: Props) {
             label="واتساب"
             href={toWhatsAppLink(whatsapp)}
             external
-            className="hover:text-[var(--color-success)] hover:bg-[var(--color-success-soft)]"
+            className="hover:bg-[var(--color-success-soft)] hover:text-[var(--color-success)]"
           >
             <path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.5A10 10 0 1 0 12 2Z" />
             <path d="M8.5 8.2c.2-.5.4-.5.6-.5h.5c.2 0 .4 0 .6.5l.7 1.6c.1.2 0 .4 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 1.8 1 .6 1.3.5 1.5.4l.5-.6c.2-.2.4-.2.6-.1l1.5.8c.2.1.4.2.4.4 0 .2 0 .9-.3 1.3-.3.4-1 .8-1.5.8s-1.6.1-3.3-.7c-2-1-3.3-3-3.4-3.2-.1-.2-.8-1.1-.8-2 0-.9.5-1.4.7-1.6Z" />
@@ -97,7 +93,7 @@ export default function EntryCard({ entry, isSelected, onSelect }: Props) {
           <ActionIcon
             label="بريد"
             href={`mailto:${email}`}
-            className="hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-soft)]"
+            className="hover:bg-[var(--color-primary-soft)] hover:text-[var(--color-primary)]"
           >
             <rect x="2" y="4" width="20" height="16" rx="2" />
             <path d="m2 6 10 7L22 6" />
@@ -127,14 +123,13 @@ function ActionIcon({
       aria-label={label}
       title={label}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      onClick={(e) => e.stopPropagation()}
       className={[
-        'flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-muted)] transition-colors duration-[var(--duration)] sm:h-10 sm:w-10',
+        'press flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--color-text-secondary)]',
         className,
       ].join(' ')}
     >
       <svg
-        className="h-[18px] w-[18px] sm:h-5 sm:w-5"
+        className="h-5 w-5"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

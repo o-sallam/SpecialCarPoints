@@ -136,8 +136,8 @@ export function DashboardSkeleton() {
           <SkeletonBar key={i} className="h-44 rounded-[var(--radius-xl)]" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
           <SkeletonBar key={i} className="h-40 rounded-[var(--radius-xl)]" />
         ))}
       </div>

@@ -9,6 +9,8 @@
  * the remaining "مدينة" prefix is also UI copy, not data.
  */
 
+import { matchesTypeFilter, type PointType, type TypeFilter } from '@/lib/point-type'
+
 /** A single point-of-sale entry, normalized for the UI. */
 export interface POSEntry {
   _id: string
@@ -22,6 +24,8 @@ export interface POSEntry {
   /** composed display name, e.g. "مدينة الرياض حي السويدي" (UI-only) */
   displayName: string
   vip: boolean
+  /** sale_point | car_wash | both */
+  type: PointType
   googleMapUrl: string
   lat: number | null
   lng: number | null
@@ -31,7 +35,9 @@ export interface POSEntry {
   phone?: string
 }
 
+/** Tier filter (VIP / standard). Combined with the type filter using AND. */
 export type CategoryId = 'all' | 'vip' | 'standard'
+export const TIER_IDS: readonly CategoryId[] = ['all', 'vip', 'standard']
 
 export interface CategoryMeta {
   id: CategoryId
@@ -42,7 +48,7 @@ export interface CategoryMeta {
 
 export const CATEGORY_META: CategoryMeta[] = [
   { id: 'all', label: 'الكل', color: 'var(--color-primary)' },
-  { id: 'vip', label: 'VIP', color: 'var(--color-accent-hover)' },
+  { id: 'vip', label: 'VIP', color: 'var(--color-vip)' },
   { id: 'standard', label: 'عادي', color: 'var(--color-text-secondary)' },
 ]
 
@@ -78,6 +84,11 @@ export function filterByCategory(entries: POSEntry[], category: CategoryId): POS
   if (category === 'all') return entries
   if (category === 'vip') return entries.filter((e) => e.vip)
   return entries.filter((e) => !e.vip)
+}
+
+/** Keep only entries matching the type filter (sale_point / car_wash include "both"). */
+export function filterByType(entries: POSEntry[], filter: TypeFilter): POSEntry[] {
+  return filter === 'all' ? entries : entries.filter((e) => matchesTypeFilter(e.type, filter))
 }
 
 /** A point is active unless explicitly set to false. Older docs seeded

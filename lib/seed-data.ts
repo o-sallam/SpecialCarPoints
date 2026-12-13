@@ -39,6 +39,7 @@ export async function ensureSeeded(db: Db) {
     neighborhood: sanitizeString(item.neighborhood || ''),
     googleMapUrl: sanitizeString(item.url),
     vip: Boolean(item.vip),
+    type: 'sale_point',
     active: true,
     lat: item.latitude ?? null,
     lng: item.longitude ?? null,

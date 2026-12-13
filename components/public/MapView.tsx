@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
+import { Hand } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
 import { useActiveTheme } from '@/lib/hooks/use-active-theme'
+import type { PointType } from '@/lib/point-type'
 
 interface MapPoint {
   _id: string
@@ -15,6 +17,7 @@ interface MapPoint {
   neighborhoodName: string | null
   extraLabel: string | null
   vip: boolean
+  type: PointType
   googleMapUrl: string
   lat: number | null
   lng: number | null
@@ -34,6 +37,12 @@ interface MapViewProps {
 }
 
 const DEFAULT_CENTER: L.LatLngTuple = [24.7136, 46.6753]
+
+const TYPE_TEXT: Record<PointType, string> = {
+  sale_point: 'نقطة بيع',
+  car_wash: 'مغسلة',
+  both: 'نقطة بيع ومغسلة',
+}
 
 /** Read a CSS token (so markers follow the active theme), with a hex fallback. */
 function token(name: string, fallback: string): string {
@@ -59,6 +68,8 @@ export default function MapView({
   // re-fits the map.
   const prevPointsRef = useRef<MapPoint[] | null>(null)
   const [activated, setActivated] = useState(false)
+  // false until the first tiles have drawn: a shimmer shows, then the map fades in
+  const [ready, setReady] = useState(false)
 
   // --- init / teardown ---
   useEffect(() => {
@@ -81,30 +92,32 @@ export default function MapView({
 
   const theme = useActiveTheme()
 
-  // --- theme-aware tile layer (dark: CARTO dark_all / light: OSM), swapped live ---
+  // --- tile layer: OpenStreetMap in both themes ---
+  // CARTO's basemaps (dark_all / voyager) now answer every request with an
+  // "API KEY REQUIRED" image, so both themes use the OSM tiles; the theme look
+  // comes from a CSS filter on the tile pane (.sc-map in globals.css): muted in
+  // light so the type-coloured pins stand out, inverted to navy in dark.
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-
-    if (tileRef.current) {
-      map.removeLayer(tileRef.current)
-      tileRef.current = null
-    }
-
-    const dark = theme === 'dark'
-    const layer = dark
-      ? L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-        })
-      : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap contributors',
-        })
+    const layer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    })
+    layer.once('load', () => setReady(true))
     layer.addTo(map)
     tileRef.current = layer
-  }, [theme])
+    return () => {
+      layer.remove()
+      tileRef.current = null
+    }
+  }, [])
 
+  // Tiles can be slow or blocked: never keep the map hidden for long.
+  useEffect(() => {
+    const t = window.setTimeout(() => setReady(true), 1500)
+    return () => window.clearTimeout(t)
+  }, [])
 
   function activateMap() {
     if (!activated) setActivated(true)
@@ -139,7 +152,10 @@ export default function MapView({
 
     const valid = points.filter((p) => p.lat != null && p.lng != null)
     const primary = token('--color-primary', '#2563eb')
-    const accent = token('--color-accent', '#f59e0b')
+    const colors = {
+      sale: token('--color-sale', '#1d4ed8'),
+      wash: token('--color-wash', '#0f766e'),
+    }
 
     // Build the clustering layer; on init failure fall back to plain markers so
     // the map never breaks (rollback safety, spec §10 / T6).
@@ -161,12 +177,11 @@ export default function MapView({
 
     valid.forEach((p) => {
       const selected = selectedId === p._id
-      const fill = selected ? accent : primary
       const size: [number, number] = selected ? [34, 44] : [28, 36]
       const anchor: [number, number] = selected ? [17, 41] : [14, 34]
       const icon = L.divIcon({
         className: '',
-        html: pinHtml(fill, p.vip),
+        html: pinHtml(p, selected, colors),
         iconSize: size,
         iconAnchor: anchor,
         popupAnchor: [0, -size[1] + 6],
@@ -174,6 +189,8 @@ export default function MapView({
 
       const marker = L.marker([p.lat!, p.lng!], {
         icon,
+        // accessible name for the marker button (Leaflet gives it role="button")
+        title: `${p.displayName} — ${TYPE_TEXT[p.type]}${p.vip ? ' — VIP' : ''}`,
         zIndexOffset: selected ? 1000 : 0,
         // FR-013/FR-014: never bubble clicks up to the cluster group, so a
         // single individual-marker tap yields exactly one outcome.
@@ -208,7 +225,8 @@ export default function MapView({
       const bounds = L.latLngBounds(valid.map((p) => [p.lat!, p.lng!] as L.LatLngTuple))
       map.fitBounds(bounds, { padding: [60, 60] })
     }
-  }, [points, selectedId, onSelect])
+    // theme: pin colours follow the active theme's type tokens
+  }, [points, selectedId, onSelect, theme])
 
   // --- fly to selected — LIST-origin only. Map-origin taps must NOT move the
   // map at all (FR-012, contract 1): no flyTo, no fitBounds — zoom/center stay
@@ -265,11 +283,19 @@ export default function MapView({
       onClick={activateMap}
       onTouchEnd={activateMap}
     >
-      <div ref={mapContainerRef} className="absolute inset-0 z-0" />
+      {!ready && <div aria-hidden className="skeleton absolute inset-0 z-0" />}
+      <div
+        ref={mapContainerRef}
+        className="sc-map absolute inset-0 z-0 transition-opacity duration-[var(--dur-base)] ease-[var(--ease-out)]"
+        style={{ opacity: ready ? 1 : 0 }}
+      />
 
+      {/* Inactive until tapped, so the page scrolls past the map. A solid,
+          high-contrast hint at the top: it never hides markers or blurs the map. */}
       {!activated && (
-        <div className="absolute inset-0 z-[1000] flex items-center justify-center rounded-[var(--radius-lg)] bg-black/5 backdrop-blur-[1px]">
-          <span className="select-none rounded-[var(--radius-pill)] border border-[var(--color-border)] bg-[var(--color-surface)]/95 px-5 py-2.5 text-sm font-medium text-[var(--color-text)] shadow-[var(--shadow-md)]">
+        <div className="absolute inset-0 z-[1000]">
+          <span className="pointer-events-none absolute inset-x-0 top-4 mx-auto flex w-fit select-none items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-text)] px-4 py-2.5 text-sm font-bold text-[var(--color-background)] shadow-[var(--shadow-lg)]">
+            <Hand className="h-4 w-4" aria-hidden />
             اضغط للتفاعل مع الخريطة
           </span>
         </div>
@@ -279,31 +305,52 @@ export default function MapView({
 }
 
 function badgeClusterIcon(count: number): L.DivIcon {
-  // brand-styled circular badge — uses the active theme's primary token
-  const primary = token('--color-primary', '#2563eb')
+  // neutral badge (clusters can mix types) on the button blue, white text (AA)
+  const fill = token('--color-button', '#2563eb')
   const size = count >= 100 ? 46 : count >= 10 ? 42 : 38
   const fontSize = size - 20
-  const label = `${count} نقطة بيع في هذه المنطقة`
+  const label = `${count} نقطة في هذه المنطقة`
   return L.divIcon({
     className: '',
     html: `<div role="img" aria-label="${label}" title="${label}"
-      style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${primary};color:#fff;font-family:var(--font-body),sans-serif;font-weight:700;font-size:${fontSize}px;border:2px solid rgba(255,255,255,0.9);box-shadow:0 4px 12px rgba(0,0,0,0.35)">${count}</div>`,
+      style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:#fff;font-family:var(--font-body),sans-serif;font-weight:700;font-size:${fontSize}px;border:2.5px solid #fff;box-shadow:0 0 0 4px rgba(37,99,235,0.28),0 4px 12px rgba(0,0,0,0.35)">${count}</div>`,
     iconSize: L.point(size, size),
     iconAnchor: L.point(size / 2, size / 2),
   })
 }
 
-function pinHtml(fill: string, vip: boolean): string {
-  const star = vip
-    ? `<span style="position:absolute;top:1px;right:-4px;width:14px;height:14px;border-radius:9999px;background:#f59e0b;border:2px solid #fff;display:flex;align-items:center;justify-content:center">
+// White glyphs drawn inside the pin head (24-unit boxes, stroked).
+const STORE_GLYPH = '<path d="M4 10V20h16V10"/><path d="M3 10 5 4h14l2 6Z"/><path d="M10 20v-5h4v5"/>'
+const DROP_GLYPH = '<path d="M12 3s-6 6.4-6 10.5a6 6 0 0 0 12 0C18 9.4 12 3 12 3Z"/>'
+
+/**
+ * Map pin coloured by type: sale point blue with a store glyph, car wash teal
+ * with a droplet, both split down the middle. VIP adds the gold star badge on
+ * top; the selected pin is larger with an amber outline.
+ */
+function pinHtml(
+  p: { _id: string; type: PointType; vip: boolean },
+  selected: boolean,
+  colors: { sale: string; wash: string },
+): string {
+  const w = selected ? 34 : 28
+  const h = selected ? 44 : 36
+  const gid = `pin-${p._id}`
+  const both = p.type === 'both'
+  const fill = both ? `url(#${gid})` : p.type === 'car_wash' ? colors.wash : colors.sale
+  const glyph = p.type === 'car_wash' ? DROP_GLYPH : STORE_GLYPH
+  const stroke = selected ? '#f59e0b' : '#fff'
+  const star = p.vip
+    ? `<span style="position:absolute;top:-2px;right:-5px;width:16px;height:16px;border-radius:9999px;background:#f59e0b;border:2px solid #fff;display:flex;align-items:center;justify-content:center;z-index:1">
         <svg width="8" height="8" viewBox="0 0 20 20" fill="#fff"><path d="M9.05 2.93c.3-.92 1.6-.92 1.9 0l1.07 3.29a1 1 0 0 0 .95.69h3.46c.97 0 1.37 1.24.59 1.81l-2.8 2.03a1 1 0 0 0-.37 1.12l1.07 3.29c.3.92-.76 1.69-1.54 1.12l-2.8-2.03a1 1 0 0 0-1.18 0l-2.8 2.03c-.78.57-1.83-.2-1.54-1.12l1.07-3.29a1 1 0 0 0-.36-1.12L2.98 8.72c-.78-.57-.38-1.81.59-1.81h3.46a1 1 0 0 0 .95-.69z"/></svg>
       </span>`
     : ''
-  return `<div style="position:relative;width:28px;height:36px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))">
+  return `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))">
     ${star}
-    <svg width="28" height="36" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 0C6.27 0 0 6.27 0 14c0 9.5 14 22 14 22s14-12.5 14-22C28 6.27 21.73 0 14 0Z" fill="${fill}" stroke="#fff" stroke-width="2.5"/>
-      <circle cx="14" cy="14" r="4.5" fill="#fff"/>
+    <svg width="${w}" height="${h}" viewBox="0 0 28 36" xmlns="http://www.w3.org/2000/svg">
+      ${both ? `<defs><linearGradient id="${gid}" x1="0" x2="1" y1="0" y2="0"><stop offset="50%" stop-color="${colors.sale}"/><stop offset="50%" stop-color="${colors.wash}"/></linearGradient></defs>` : ''}
+      <path d="M14 0C6.27 0 0 6.27 0 14c0 9.5 14 22 14 22s14-12.5 14-22C28 6.27 21.73 0 14 0Z" fill="${fill}" stroke="${stroke}" stroke-width="${selected ? 3 : 2.5}"/>
+      <svg x="7" y="7" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</svg>
     </svg>
   </div>`
 }

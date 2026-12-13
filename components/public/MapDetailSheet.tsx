@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { directionsLink, googleMapsLink } from '@/lib/maps'
 import type { POSEntry } from '@/lib/points'
+import { PointBadges } from './PointBadges'
 
 /*
  * MapDetailSheet — the sales-point detail bottom sheet (feature 004, US1).
@@ -161,11 +162,7 @@ export default function MapDetailSheet({ point, onClose }: MapDetailSheetProps) 
           <SheetHeader className="px-0 pb-2 pt-3">
             <SheetTitle className="flex flex-wrap items-center gap-2 text-start leading-snug">
               <span className="min-w-0">{visiblePoint?.displayName}</span>
-              {visiblePoint?.vip && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-accent-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[var(--color-accent-hover)]">
-                  VIP
-                </span>
-              )}
+              {visiblePoint && <PointBadges type={visiblePoint.type} vip={visiblePoint.vip} />}
             </SheetTitle>
           </SheetHeader>
         </div>
@@ -173,16 +170,16 @@ export default function MapDetailSheet({ point, onClose }: MapDetailSheetProps) 
         {/* Body — location line, then actions (US3). Scans internally so the
             sheet never exceeds the viewport (FR-022, research R10). */}
         <div className="min-h-0 flex-1 overflow-y-auto pb-1">
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--color-text-secondary)]">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-[var(--color-text-secondary)]">
             <span className="truncate">
               {visiblePoint?.cityName}
               {visiblePoint?.neighborhoodName ? (
-                <span className="text-[var(--color-text-muted)]">
+                <span>
                   {' '}
                   • حي {visiblePoint.neighborhoodName}
                 </span>
               ) : visiblePoint?.extraLabel ? (
-                <span className="text-[var(--color-text-muted)]">
+                <span>
                   {' '}
                   • {visiblePoint.extraLabel}
                 </span>

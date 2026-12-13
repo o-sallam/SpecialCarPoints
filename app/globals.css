@@ -150,7 +150,17 @@
     --duration: 200ms;
     --duration-slow: 320ms;
     --ease: cubic-bezier(0.4, 0, 0.2, 1);
-    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Flutter-like curves and durations (JS twins in lib/motion.ts) */
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.33, 1, 0.68, 1);
+    --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dur-fast: 150ms;
+    --dur-base: 250ms;
+    --dur-slow: 350ms;
+
+    /* public header height; the sticky filter bar sits right under it */
+    --header-h: 64px;
 
     /* ---- z-index ---- */
     --z-map: 0;
@@ -341,6 +351,10 @@
     --pill-warning-text: #633806;
     --pill-danger-bg: #fcebeb;
     --pill-danger-text: #791f1f;
+    --pill-sale-bg: #dbeafe;
+    --pill-sale-text: #1d4ed8;
+    --pill-wash-bg: #ccfbf1;
+    --pill-wash-text: #0f766e;
 
     --color-on-primary: #ffffff;
   }
@@ -360,6 +374,10 @@
     --pill-warning-text: #fbbf24;
     --pill-danger-bg: rgba(239, 68, 68, 0.15);
     --pill-danger-text: #f87171;
+    --pill-sale-bg: rgba(96, 165, 250, 0.15);
+    --pill-sale-text: #93c5fd;
+    --pill-wash-bg: rgba(45, 212, 191, 0.15);
+    --pill-wash-text: #5eead4;
   }
 
   /*
@@ -382,6 +400,259 @@
     --color-success: #4ade80;
     --color-on-primary: #0b0f18;
   }
+}
+
+/*
+ * Public site palette (/, about, location, partners). Scoped with :has() like
+ * the admin overrides, so portalled sheets, popups and toasts get it too and
+ * the admin keeps its own tokens. Every token set in the light block is set in
+ * the dark block as well: the light rule outranks [data-theme='dark'].
+ */
+@layer base {
+  :root:has(.public-root) {
+    --color-background: #f6f8fb;
+    --color-surface: #ffffff;
+    --color-surface-raised: #ffffff;
+    --color-border: #e3e8f0;
+    --color-border-strong: #cbd5e1;
+    --color-text: #0f172a;
+    --color-text-secondary: #475569;
+    --color-text-muted: #5a6880;
+    /* accent: links and icons */
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-soft: #eff6ff;
+    /* filled buttons and selected controls: same in both themes */
+    --color-button: #2563eb;
+    --color-button-hover: #1d4ed8;
+    --color-on-button: #ffffff;
+    /* point types and tier */
+    --color-sale: #1d4ed8;
+    --color-sale-soft: #eff6ff;
+    --color-wash: #0f766e;
+    --color-wash-soft: #f0fdfa;
+    --color-vip: #b45309;
+    --color-vip-soft: #fef3c7;
+    --color-hero-card: rgba(11, 18, 32, 0.7);
+    --skeleton-base: #e9edf3;
+    --skeleton-shine: rgba(255, 255, 255, 0.7);
+    /* shadcn primitives (Button, Sheet) */
+    --background: 246 248 251;
+    --card: 255 255 255;
+    --popover: 255 255 255;
+    --border: 227 232 240;
+    --primary: 37 99 235;
+    --primary-foreground: 255 255 255;
+    --ring: 37 99 235;
+  }
+
+  :root[data-theme='dark']:has(.public-root) {
+    --color-background: #0b1220;
+    --color-surface: #121a2b;
+    --color-surface-raised: #172136;
+    --color-border: #26314a;
+    --color-border-strong: #34405c;
+    --color-text: #f1f5f9;
+    --color-text-secondary: #a3aec2;
+    --color-text-muted: #8b97ad;
+    --color-primary: #60a5fa;
+    --color-primary-hover: #93c5fd;
+    --color-primary-soft: rgba(96, 165, 250, 0.14);
+    --color-button: #2563eb;
+    --color-button-hover: #1d4ed8;
+    --color-on-button: #ffffff;
+    --color-sale: #60a5fa;
+    --color-sale-soft: rgba(96, 165, 250, 0.14);
+    --color-wash: #2dd4bf;
+    --color-wash-soft: rgba(45, 212, 191, 0.14);
+    --color-vip: #fbbf24;
+    --color-vip-soft: rgba(251, 191, 36, 0.14);
+    --color-hero-card: rgba(11, 18, 32, 0.7);
+    --skeleton-base: #18223a;
+    --skeleton-shine: rgba(255, 255, 255, 0.06);
+    --background: 11 18 32;
+    --card: 18 26 43;
+    --popover: 18 26 43;
+    --border: 38 49 74;
+    --primary: 37 99 235;
+    --primary-foreground: 255 255 255;
+    --ring: 96 165 250;
+  }
+}
+
+/* ---- Public motion and touch utilities ---- */
+@layer components {
+  /* No grey tap flash, no double-tap-zoom delay on anything tappable. */
+  .public-root :is(a, button, [role='button'], [role='tab'], [role='radio'], label, summary, select, input),
+  .public-portal :is(a, button, [role='button']) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Press feedback: quick squeeze on press, springy release. Elements whose
+     transform Motion drives use whileTap instead. */
+  .press {
+    transition:
+      transform var(--dur-base) var(--ease-spring),
+      background-color var(--dur-fast) var(--ease-standard),
+      border-color var(--dur-fast) var(--ease-standard),
+      color var(--dur-fast) var(--ease-standard);
+  }
+  .press:active {
+    transform: scale(0.97);
+    transition-duration: 60ms;
+    transition-timing-function: var(--ease-standard);
+  }
+
+  /* Skip rendering of off-screen cards; `auto` remembers the last real size. */
+  .cv-region {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 68px;
+  }
+  .cv-entry {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+  }
+
+  /* Fade the edge of a horizontal scroller where more content is hidden. The
+     data attributes are set by components/public/TierChips.tsx. */
+  .edge-fade {
+    --fade-dir: to left;
+    -webkit-mask-image: linear-gradient(var(--fade-dir), transparent 0, #000 var(--fade-s, 0px), #000 calc(100% - var(--fade-e, 0px)), transparent 100%);
+    mask-image: linear-gradient(var(--fade-dir), transparent 0, #000 var(--fade-s, 0px), #000 calc(100% - var(--fade-e, 0px)), transparent 100%);
+  }
+  [dir='ltr'] .edge-fade { --fade-dir: to right; }
+  .edge-fade[data-fade-start] { --fade-s: 28px; }
+  .edge-fade[data-fade-end] { --fade-e: 28px; }
+
+  /* Loading placeholder with a shimmer that travels start → end. */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--skeleton-base);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+    transform: translateX(100%);
+    animation: sc-shimmer 1.4s var(--ease-standard) infinite;
+  }
+  [dir='ltr'] .skeleton::after { animation-direction: reverse; }
+}
+
+@keyframes sc-shimmer {
+  to { transform: translateX(-100%); }
+}
+
+/* ---- Public map: calm basemap so pins and clusters stand out ---- */
+.sc-map.leaflet-container {
+  background: #e9edf3;
+}
+[data-theme='dark'] .sc-map.leaflet-container {
+  background: #0f1729;
+}
+/* OSM's standard style is as saturated as the pins; mute it. */
+.sc-map .leaflet-tile-pane {
+  filter: saturate(0.45) contrast(0.94) brightness(1.04);
+}
+/* Dark: the same tiles inverted to a navy map (no keyed dark tile service). */
+[data-theme='dark'] .sc-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(185deg) brightness(0.92) contrast(0.85) saturate(0.35);
+}
+
+/* ---- Public map controls: themed, solid, 40px (Leaflet's are 30px grey) ---- */
+.sc-map .leaflet-top .leaflet-control,
+.sc-map .leaflet-bottom .leaflet-control {
+  margin: 16px;
+}
+.sc-map .leaflet-control-zoom.leaflet-bar {
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.sc-map .leaflet-control-zoom.leaflet-bar a {
+  width: 40px;
+  height: 40px;
+  line-height: 40px;
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.sc-map .leaflet-control-zoom.leaflet-bar a:last-child {
+  border-bottom: 0;
+}
+.sc-map .leaflet-control-zoom.leaflet-bar a:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-primary);
+}
+.sc-map .leaflet-control-zoom.leaflet-bar a.leaflet-disabled {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+/* ---- View transitions (list ↔ map, theme) ---- */
+html.vt-view .results-vt {
+  view-transition-name: results;
+}
+::view-transition-group(results) {
+  animation-duration: var(--dur-base);
+  animation-timing-function: var(--ease-standard);
+}
+::view-transition-old(results) {
+  animation: sc-vt-out var(--dur-base) var(--ease-standard) both;
+}
+::view-transition-new(results) {
+  animation: sc-vt-in var(--dur-base) var(--ease-out) both;
+}
+html.vt-view::view-transition-old(root),
+html.vt-view::view-transition-new(root) {
+  animation-duration: var(--dur-base);
+}
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-standard);
+}
+@keyframes sc-vt-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@keyframes sc-vt-in {
+  from { opacity: 0; transform: scale(1.02); }
+}
+
+/* ---- Reduced motion: short opacity fades only ---- */
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .press:active {
+    transform: none;
+    transition: none;
+  }
+  .skeleton::after {
+    animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-name: sc-fade-out;
+    animation-duration: 150ms !important;
+  }
+  ::view-transition-new(*) {
+    animation-name: sc-fade-in;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+  }
+}
+@keyframes sc-fade-out {
+  to { opacity: 0; }
+}
+@keyframes sc-fade-in {
+  from { opacity: 0; }
 }
 
 /*
@@ -476,5 +747,13 @@
   .status-danger {
     background: var(--pill-danger-bg);
     color: var(--pill-danger-text);
+  }
+  .status-sale {
+    background: var(--pill-sale-bg);
+    color: var(--pill-sale-text);
+  }
+  .status-wash {
+    background: var(--pill-wash-bg);
+    color: var(--pill-wash-text);
   }
 }

@@ -1,36 +1,40 @@
 'use client'
 
+import { m } from 'framer-motion'
+import { RotateCcw, SearchX } from 'lucide-react'
+import { DUR, EASE_OUT } from '@/lib/motion'
+
 interface Props {
   onReset?: () => void
 }
 
+/** Shown when the filters match nothing. */
 export default function EmptyState({ onReset }: Props) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] px-6 py-16 text-center animate-pop-in">
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-background)] text-[var(--color-text-muted)]">
-        <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m21 21-4.3-4.3" />
-          <path d="M8 11h6" />
-        </svg>
+    <m.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DUR.base, ease: EASE_OUT }}
+      role="status"
+      className="mx-auto flex max-w-3xl flex-col items-center justify-center rounded-[var(--radius-xl)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] px-6 py-14 text-center"
+    >
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-background)] text-[var(--color-text-secondary)]">
+        <SearchX className="h-8 w-8" strokeWidth={1.5} aria-hidden />
       </div>
-      <h3 className="text-lg font-bold text-[var(--color-text)]">لا توجد نقاط مطابقة</h3>
+      <h3 className="text-lg font-bold text-[var(--color-text)]">لا توجد نتائج مطابقة</h3>
       <p className="mt-1 max-w-sm text-sm text-[var(--color-text-secondary)]">
-        لم نعثر على نقاط بيع ضمن الفلتر الحالي. جرّب تعديل الفلتر أو إعادة عرض الكل.
+        لا توجد نقاط تطابق الفلاتر المختارة حاليًا. أعد ضبط الفلاتر لعرض جميع النقاط.
       </p>
       {onReset && (
         <button
           type="button"
           onClick={onReset}
-          className="mt-5 inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-hover)]"
+          className="press mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--color-button)] px-5 text-sm font-bold text-[var(--color-on-button)] hover:bg-[var(--color-button-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]"
         >
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          عرض جميع نقاط البيع
+          <RotateCcw className="h-4 w-4" aria-hidden />
+          إعادة ضبط الفلاتر
         </button>
       )}
-    </div>
+    </m.div>
   )
 }

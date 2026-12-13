@@ -2,68 +2,45 @@ import { NextRequest, NextResponse } from 'next/server'
 import { ObjectId } from 'mongodb'
 import { revalidateTag } from 'next/cache'
 import { connectToDatabase } from '@/lib/mongodb'
-import { getPlaces } from '@/lib/data/places'
 import { getCitiesById } from '@/lib/data/cities'
 import { getNeighborhoodsById } from '@/lib/data/neighborhoods'
+import {
+  ALLOWED_TYPE_PARAMS,
+  applyBaseFilters,
+  applyTypeFilter,
+  parseTypeParam,
+  resolvePoints,
+} from '@/lib/data/point-list'
 import { getSession } from '@/lib/session'
-import { salesPointSchema } from '@/lib/validators'
-import { composeDisplayName } from '@/lib/points'
+import { bulkTypeSchema, salesPointSchema } from '@/lib/validators'
+import { DEFAULT_POINT_TYPE } from '@/lib/point-type'
 import { z } from 'zod'
 
+/*
+ * GET /api/sales-points
+ *   ?q=      text search (unchanged)
+ *   ?vip=    'true' keeps VIP points only (unchanged)
+ *   ?type=   optional: sale_point (sale_point + both), car_wash (car_wash +
+ *            both), both (exactly both) or all. Missing = everything, so old
+ *            clients get the same array as before, now with a `type` field.
+ * Counts per type for the same q/vip filters: GET /api/sales-points/counts.
+ */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const q = searchParams.get('q')
-    const vip = searchParams.get('vip')
+    const typeFilter = parseTypeParam(searchParams.get('type'))
+    if (typeFilter === null) {
+      return NextResponse.json(
+        { error: 'Invalid type', allowed: ALLOWED_TYPE_PARAMS },
+        { status: 400 },
+      )
+    }
 
-    const [points, citiesById, neighborhoodsById] = await Promise.all([
-      getPlaces(),
-      getCitiesById(),
-      getNeighborhoodsById(),
-    ])
-
-    // Resolve each doc to a display shape: city/neighborhood joined and a
-    // composed displayName. Legacy free-text (name/location/neighborhood) is
-    // intentionally NOT returned — the display name is derived, never stored.
-    const resolved = points.map((p: any) => {
-      const city = p.cityId ? citiesById.get(String(p.cityId)) : null
-      const cityName = city?.name || 'مدن أخرى'
-      const cityType = city?.type || 'مدينة'
-      const neighborhoodName = p.neighborhoodId
-        ? neighborhoodsById.get(String(p.neighborhoodId))?.name ?? null
-        : null
-      const extraLabel = p.extraLabel ?? null
-      return {
-        _id: p._id.toString(),
-        cityId: p.cityId?.toString() ?? '',
-        cityName,
-        cityType,
-        neighborhoodId: p.neighborhoodId ? String(p.neighborhoodId) : null,
-        neighborhoodName,
-        extraLabel,
-        displayName: composeDisplayName(cityName, cityType, neighborhoodName, extraLabel),
-        vip: p.vip,
-        active: p.active !== false,
-        googleMapUrl: p.googleMapUrl,
-        lat: p.lat ?? null,
-        lng: p.lng ?? null,
-      }
+    const base = applyBaseFilters(await resolvePoints(), {
+      q: searchParams.get('q'),
+      vip: searchParams.get('vip'),
     })
-
-    const filtered = resolved.filter((p) => {
-      if (vip === 'true' && !p.vip) return false
-      if (q) {
-        const needle = q.toLowerCase()
-        const haystack = [p.displayName, p.cityName, p.neighborhoodName, p.extraLabel]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()
-        if (!haystack.includes(needle)) return false
-      }
-      return true
-    })
-
-    return NextResponse.json(filtered)
+    return NextResponse.json(applyTypeFilter(base, typeFilter))
   } catch {
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
@@ -111,6 +88,7 @@ export async function POST(request: NextRequest) {
       extraLabel: data.extraLabel ?? null,
       googleMapUrl: data.googleMapUrl,
       vip: data.vip,
+      type: data.type ?? DEFAULT_POINT_TYPE,
       active: data.active,
       lat: data.lat,
       lng: data.lng,
@@ -131,6 +109,34 @@ export async function POST(request: NextRequest) {
     const result = await db.collection('sales_points').insertOne(doc)
     revalidateTag('places')
     return NextResponse.json({ ...doc, _id: result.insertedId }, { status: 201 })
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({ error: 'Invalid input', details: error.errors }, { status: 400 })
+    }
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+/*
+ * PATCH /api/sales-points — admin bulk action: { ids: string[], type }.
+ * Sets the type of every listed point. Returns how many matched and changed.
+ */
+export async function PATCH(request: NextRequest) {
+  try {
+    const session = await getSession()
+    if (!session.isAdmin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { ids, type } = bulkTypeSchema.parse(await request.json())
+    const { db } = await connectToDatabase()
+    const result = await db.collection('sales_points').updateMany(
+      { _id: { $in: [...new Set(ids)].map((id) => new ObjectId(id)) } },
+      { $set: { type, updatedAt: new Date() } },
+    )
+
+    revalidateTag('places')
+    return NextResponse.json({ success: true, matched: result.matchedCount, modified: result.modifiedCount })
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Invalid input', details: error.errors }, { status: 400 })

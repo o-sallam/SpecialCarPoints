@@ -4,34 +4,76 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Plus, Search, Star } from 'lucide-react'
+import { Plus, Search, Star, X } from 'lucide-react'
 import DataTable from '@/components/admin/DataTable'
 import ConfirmModal from '@/components/admin/ConfirmModal'
-import { ErrorState, ListPageSkeleton } from '@/components/admin/loaders'
+import PointTypeBadge from '@/components/admin/PointTypeBadge'
+import { ErrorState, ListPageSkeleton, Spinner } from '@/components/admin/loaders'
 import { Switch } from '@/components/ui/switch'
 import { useAdminFetch } from '@/lib/hooks/use-admin-fetch'
+import {
+  countByType,
+  matchesTypeFilter,
+  normalizePointType,
+  POINT_TYPE_LABELS,
+  POINT_TYPES,
+  type PointType,
+} from '@/lib/point-type'
 
 type Row = Record<string, unknown>
 
 // Fields the search box matches against (all display strings from the API).
 const SEARCH_KEYS = ['displayName', 'cityName', 'neighborhoodName', 'extraLabel']
 
+// Type filter: نقاط بيع and مغاسل include points that are both, like the public filter.
+type AdminTypeFilter = 'all' | PointType
+const TYPE_FILTER_OPTIONS: { id: AdminTypeFilter; label: string }[] = [
+  { id: 'all', label: 'الكل' },
+  { id: 'sale_point', label: 'نقاط بيع' },
+  { id: 'car_wash', label: 'مغاسل' },
+  { id: 'both', label: 'الاثنين' },
+]
+
 export default function AdminSalesPointsList() {
   const router = useRouter()
   const { data, setData, loading, error, refresh, retry } = useAdminFetch<Row[]>('/api/sales-points')
   const [query, setQuery] = useState('')
+  const [typeFilter, setTypeFilter] = useState<AdminTypeFilter>('all')
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [bulkType, setBulkType] = useState<PointType>('car_wash')
+  const [confirmBulk, setConfirmBulk] = useState(false)
+  const [bulkSaving, setBulkSaving] = useState(false)
 
   const items = data ?? []
 
-  const filtered = useMemo(() => {
+  const searched = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return items
     return items.filter((item) =>
       SEARCH_KEYS.some((key) => String(item[key] ?? '').toLowerCase().includes(q)),
     )
   }, [items, query])
+
+  // Counts follow the search, so each option shows what selecting it returns.
+  const counts = useMemo(
+    () => countByType(searched.map((item) => ({ type: normalizePointType(item.type) }))),
+    [searched],
+  )
+  const countFor = (id: AdminTypeFilter) =>
+    id === 'all' ? counts.all : id === 'both' ? counts.exact.both : counts[id]
+
+  const filtered = useMemo(
+    () =>
+      typeFilter === 'all'
+        ? searched
+        : searched.filter((item) => matchesTypeFilter(normalizePointType(item.type), typeFilter)),
+    [searched, typeFilter],
+  )
+
+  // Bulk actions apply to selected rows that are still visible.
+  const visibleSelected = filtered.filter((item) => selected.has(String(item._id)))
 
   async function handleDelete() {
     if (!deleteId) return
@@ -42,6 +84,25 @@ export default function AdminSalesPointsList() {
     if (res.ok) toast.success('تم حذف نقطة البيع')
     else toast.error('تعذر حذف نقطة البيع')
     refresh()
+  }
+
+  async function handleBulkType() {
+    const ids = visibleSelected.map((item) => String(item._id))
+    setBulkSaving(true)
+    const res = await fetch('/api/sales-points', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, type: bulkType }),
+    })
+    setBulkSaving(false)
+    setConfirmBulk(false)
+    if (res.ok) {
+      toast.success(`تم تغيير نوع ${ids.length} نقطة إلى «${POINT_TYPE_LABELS[bulkType]}»`)
+      setSelected(new Set())
+      refresh()
+    } else {
+      toast.error('تعذر تغيير النوع')
+    }
   }
 
   // Flip the `active` visibility flag without leaving the list. Optimistic
@@ -74,6 +135,11 @@ export default function AdminSalesPointsList() {
           {(item.displayName as string) || '—'}
         </Link>
       ),
+    },
+    {
+      key: 'type',
+      label: 'النوع',
+      render: (item: Row) => <PointTypeBadge type={item.type} />,
     },
     {
       key: 'cityName',
@@ -128,15 +194,14 @@ export default function AdminSalesPointsList() {
   if (loading) return <ListPageSkeleton columns={columns.length} rows={6} />
   if (error) return <ErrorState message={error} onRetry={retry} />
 
-  const countText = query
-    ? `${filtered.length} من ${items.length}`
-    : `${items.length} نقطة بيع مسجلة`
+  const narrowed = query || typeFilter !== 'all'
+  const countText = narrowed ? `${filtered.length} من ${items.length}` : `${items.length} نقطة مسجلة`
 
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--color-text)]">نقاط البيع</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text)]">نقاط البيع والمغاسل</h1>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">{countText}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
@@ -159,17 +224,92 @@ export default function AdminSalesPointsList() {
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-primary)] transition-opacity hover:opacity-90"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            إضافة نقطة بيع
+            إضافة نقطة
           </button>
         </div>
       </div>
 
+      {/* Type filter */}
+      <div
+        role="radiogroup"
+        aria-label="تصفية حسب النوع"
+        className="mb-4 inline-flex flex-wrap gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-1"
+      >
+        {TYPE_FILTER_OPTIONS.map((opt) => {
+          const on = typeFilter === opt.id
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setTypeFilter(opt.id)}
+              className={`inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm transition-colors ${
+                on
+                  ? 'bg-[var(--color-primary)] font-semibold text-[var(--color-on-primary)]'
+                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-background)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              {opt.label}
+              <span className="tnum text-xs">{countFor(opt.id)}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Bulk action bar */}
+      {visibleSelected.length > 0 && (
+        <div
+          role="region"
+          aria-label="إجراءات جماعية"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-[var(--radius-lg)] border border-[var(--color-primary)] bg-[var(--color-primary-soft)] px-4 py-3"
+        >
+          <p className="text-sm font-semibold text-[var(--color-text)]">
+            تم تحديد <bdi className="tnum">{visibleSelected.length}</bdi>
+          </p>
+          <label className="flex items-center gap-2 text-sm text-[var(--color-text)]">
+            تغيير النوع إلى
+            <select
+              value={bulkType}
+              onChange={(e) => setBulkType(e.target.value as PointType)}
+              className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              {POINT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {POINT_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => setConfirmBulk(true)}
+            disabled={bulkSaving}
+            className="inline-flex min-h-9 items-center gap-2 rounded-full bg-[var(--color-primary)] px-4 text-sm font-semibold text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-60"
+          >
+            {bulkSaving && <Spinner />}
+            تطبيق
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelected(new Set())}
+            className="ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm text-[var(--color-text-secondary)] hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            إلغاء التحديد
+          </button>
+        </div>
+      )}
+
       <DataTable
         columns={columns}
         data={filtered}
-        emptyMessage={query ? 'لا توجد نتائج مطابقة للبحث' : 'لا توجد نقاط بيع بعد'}
+        emptyMessage={narrowed ? 'لا توجد نتائج مطابقة' : 'لا توجد نقاط بعد'}
         onEdit={(item) => router.push(`/admin/sales-points/${item._id}`)}
         onDelete={(item) => setDeleteId(item._id as string)}
+        selectedIds={selected}
+        onSelectionChange={setSelected}
+        rowLabel={(item) => String(item.displayName ?? '')}
       />
 
       <ConfirmModal
@@ -179,6 +319,18 @@ export default function AdminSalesPointsList() {
         title="حذف نقطة بيع"
         message="هل أنت متأكد من حذف نقطة البيع هذه؟"
         loading={deleting}
+      />
+
+      <ConfirmModal
+        isOpen={confirmBulk}
+        onClose={() => setConfirmBulk(false)}
+        onConfirm={handleBulkType}
+        title="تغيير النوع"
+        message={`سيتم تغيير نوع ${visibleSelected.length} نقطة إلى «${POINT_TYPE_LABELS[bulkType]}».`}
+        confirmLabel="تغيير النوع"
+        loadingLabel="جاري التغيير…"
+        loading={bulkSaving}
+        tone="primary"
       />
     </div>
   )

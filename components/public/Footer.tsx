@@ -153,7 +153,7 @@ export default function Footer() {
             {PAYMENTS.map((method) => (
               <span
                 key={method}
-                className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-text-secondary)]"
+                className="inline-flex items-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-secondary)]"
               >
                 {method}
               </span>
