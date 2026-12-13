@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { Plus, Star } from 'lucide-react'
 import DataTable from '@/components/admin/DataTable'
 import ConfirmModal from '@/components/admin/ConfirmModal'
 import { Switch } from '@/components/ui/switch'
@@ -57,7 +58,13 @@ export default function AdminSalesPointsList() {
   }
 
   const columns = [
-    { key: 'displayName', label: 'الاسم' },
+    {
+      key: 'displayName',
+      label: 'الاسم',
+      render: (item: Record<string, unknown>) => (
+        <span className="font-medium">{(item.displayName as string) || '—'}</span>
+      ),
+    },
     { key: 'cityName', label: 'المدينة' },
     {
       key: 'neighborhoodName',
@@ -71,35 +78,43 @@ export default function AdminSalesPointsList() {
     {
       key: 'active',
       label: 'الحالة',
-      render: (item: Record<string, unknown>) => (
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={item.active !== false}
-            onCheckedChange={(v) => handleToggleActive(item._id as string, v)}
-            aria-label="إظهار / إخفاء نقطة البيع"
-          />
-          <span
-            className={
-              item.active === false
-                ? 'text-xs text-[var(--color-text-secondary)]'
-                : 'text-xs text-[var(--color-text)]'
-            }
-          >
-            {item.active === false ? 'مخفية' : 'ظاهرة'}
-          </span>
-        </div>
-      ),
+      render: (item: Record<string, unknown>) => {
+        const visible = item.active !== false
+        return (
+          <div className="flex items-center gap-3">
+            <Switch
+              checked={visible}
+              onCheckedChange={(v) => handleToggleActive(item._id as string, v)}
+              aria-label={visible ? 'إخفاء نقطة البيع' : 'إظهار نقطة البيع'}
+            />
+            <span
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                visible ? 'text-[var(--color-success)]' : 'text-[var(--color-text-secondary)]'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  visible ? 'bg-[var(--color-success)]' : 'bg-[var(--color-text-muted)]'
+                }`}
+                aria-hidden="true"
+              />
+              {visible ? 'ظاهرة' : 'مخفية'}
+            </span>
+          </div>
+        )
+      },
     },
     {
       key: 'vip',
       label: 'VIP',
       render: (item: Record<string, unknown>) =>
         item.vip ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs bg-[var(--color-primary)] text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-accent)]">
+            <Star className="h-3 w-3 fill-current" aria-hidden="true" />
             VIP
           </span>
         ) : (
-          <span className="text-[var(--color-text-secondary)]">-</span>
+          <span className="text-[var(--color-text-muted)]">—</span>
         ),
     },
   ]
@@ -110,24 +125,28 @@ export default function AdminSalesPointsList() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-[var(--color-text)]">نقاط البيع</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--color-text)]">نقاط البيع</h1>
+          <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+            {data.length} نقطة بيع مسجلة
+          </p>
+        </div>
         <button
           onClick={() => router.push('/admin/sales-points/new')}
-          className="px-5 py-2.5 rounded-full bg-[var(--color-primary)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
         >
+          <Plus className="h-4 w-4" aria-hidden="true" />
           إضافة نقطة بيع
         </button>
       </div>
 
-      <div className="bg-[var(--color-surface)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
-        <DataTable
-          columns={columns}
-          data={data}
-          onEdit={(item) => router.push(`/admin/sales-points/${item._id}`)}
-          onDelete={(item) => setDeleteId(item._id as string)}
-        />
-      </div>
+      <DataTable
+        columns={columns}
+        data={data}
+        onEdit={(item) => router.push(`/admin/sales-points/${item._id}`)}
+        onDelete={(item) => setDeleteId(item._id as string)}
+      />
 
       <ConfirmModal
         isOpen={!!deleteId}

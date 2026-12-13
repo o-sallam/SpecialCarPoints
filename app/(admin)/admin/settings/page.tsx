@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { Download, Upload } from 'lucide-react'
 import ConfirmModal from '@/components/admin/ConfirmModal'
 
 interface SettingsData {
@@ -220,16 +221,18 @@ export default function AdminSettings() {
             type="button"
             onClick={handleDownloadBackup}
             disabled={downloading || restoring}
-            className="px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[var(--color-primary)] text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
           >
+            <Download className="h-4 w-4" aria-hidden="true" />
             {downloading ? 'جاري التنزيل...' : 'تنزيل نسخة احتياطية'}
           </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={downloading || restoring}
-            className="px-6 py-2.5 rounded-full border border-[var(--color-border)] text-[var(--color-text)] font-medium hover:bg-[var(--color-background)] transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full border border-[var(--color-border)] text-[var(--color-text)] font-medium hover:bg-[var(--color-background)] transition-colors disabled:opacity-50"
           >
+            <Upload className="h-4 w-4" aria-hidden="true" />
             استعادة من نسخة احتياطية
           </button>
           <input

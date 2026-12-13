@@ -1,3 +1,4 @@
+import { Building2, House, Landmark, Navigation, Star, Store, Tag } from 'lucide-react'
 import { connectToDatabase } from '@/lib/mongodb'
 import { getCitiesById } from '@/lib/data/cities'
 import { getNeighborhoodsById } from '@/lib/data/neighborhoods'
@@ -109,7 +110,7 @@ export default async function AdminDashboard() {
           title="إجمالي نقاط البيع"
           value={totalPoints}
           description="جميع النقاط المسجلة"
-          icon="📍"
+          icon={Store}
           colorScheme="primary"
         />
 
@@ -117,7 +118,7 @@ export default async function AdminDashboard() {
           title="نقاط VIP"
           value={vipCount}
           description={`${vipPercentage}% من الإجمالي`}
-          icon="⭐"
+          icon={Star}
           colorScheme="success"
         />
 
@@ -125,14 +126,14 @@ export default async function AdminDashboard() {
           title="المدن"
           value={totalCities}
           description="مدن تحتوي على نقاط بيع"
-          icon="🏙️"
+          icon={Building2}
         />
 
         <StatCard
           title="الأحياء"
           value={totalNeighborhoods}
           description="أحياء مسجلة في النظام"
-          icon="🏘️"
+          icon={House}
         />
       </div>
 
@@ -142,21 +143,21 @@ export default async function AdminDashboard() {
           title="نقاط مع إحداثيات"
           value={pointsWithCoords}
           description={`${coordsPercentage}% من النقاط لديها إحداثيات GPS`}
-          icon="🗺️"
+          icon={Navigation}
         />
 
         <StatCard
           title="نقاط على مستوى المدينة"
           value={cityOnlyPoints}
           description={`${cityOnlyPercentage}% بدون تحديد حي`}
-          icon="📌"
+          icon={Landmark}
         />
 
         <StatCard
           title="نقاط عادية"
           value={totalPoints - vipCount}
           description={`${100 - vipPercentage}% من الإجمالي`}
-          icon="📋"
+          icon={Tag}
         />
       </div>
 

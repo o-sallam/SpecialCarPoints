@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
+import { Inbox, Pencil, Trash2 } from 'lucide-react'
 import {
   Table,
   TableBody,
@@ -34,17 +35,17 @@ export default function DataTable({
     <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
       <Table>
         <TableHeader>
-          <TableRow className="border-[var(--color-border)] hover:bg-transparent">
+          <TableRow className="border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-background)]">
             {columns.map((col) => (
               <TableHead
                 key={col.key}
-                className="text-right px-4 py-3 font-medium text-[var(--color-text-secondary)]"
+                className="px-4 py-3 text-right text-xs font-semibold text-[var(--color-text-secondary)]"
               >
                 {col.label}
               </TableHead>
             ))}
             {hasActions && (
-              <TableHead className="text-right px-4 py-3 font-medium text-[var(--color-text-secondary)]">
+              <TableHead className="px-4 py-3 text-right text-xs font-semibold text-[var(--color-text-secondary)]">
                 إجراءات
               </TableHead>
             )}
@@ -52,17 +53,23 @@ export default function DataTable({
         </TableHeader>
         <TableBody>
           {data.length === 0 ? (
-            <TableRow>
+            <TableRow className="hover:bg-transparent">
               <TableCell
                 colSpan={columns.length + (hasActions ? 1 : 0)}
-                className="text-center py-12 text-[var(--color-text-secondary)]"
+                className="py-12 text-center text-[var(--color-text-secondary)]"
               >
-                لا توجد بيانات
+                <div className="flex flex-col items-center gap-2">
+                  <Inbox className="h-8 w-8 opacity-50" aria-hidden="true" />
+                  <span className="text-sm">لا توجد بيانات</span>
+                </div>
               </TableCell>
             </TableRow>
           ) : (
             data.map((item, i) => (
-              <TableRow key={i} className="border-[var(--color-border)] hover:bg-[var(--color-background)]">
+              <TableRow
+                key={i}
+                className="border-[var(--color-border)] transition-colors hover:bg-[var(--color-background)]"
+              >
                 {columns.map((col) => (
                   <TableCell key={col.key} className="px-4 py-3 text-[var(--color-text)]">
                     {col.render ? col.render(item) : String(item[col.key] ?? '')}
@@ -73,17 +80,21 @@ export default function DataTable({
                     <div className="flex items-center gap-2">
                       {onEdit && (
                         <button
+                          type="button"
                           onClick={() => onEdit(item)}
-                          className="px-3 py-1.5 rounded-[var(--radius-md)] text-xs bg-[var(--color-primary)] text-white hover:opacity-90"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
                         >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                           تعديل
                         </button>
                       )}
                       {onDelete && (
                         <button
+                          type="button"
                           onClick={() => onDelete(item)}
-                          className="px-3 py-1.5 rounded-[var(--radius-md)] text-xs bg-red-500 text-white hover:opacity-90"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-error)] transition-colors hover:border-[var(--color-error)] hover:bg-[var(--color-error-soft)]"
                         >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           حذف
                         </button>
                       )}
