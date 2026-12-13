@@ -24,6 +24,8 @@ export function arabicNoun(count: number, forms: NounForms): string {
 
 export const NOUNS = {
   point: { singular: 'نقطة', dual: 'نقطتان', plural: 'نقاط' },
+  /** after a noun or preposition the dual is genitive: «إضافة نقطتين» */
+  pointGenitive: { singular: 'نقطة', dual: 'نقطتين', plural: 'نقاط' },
   salePoint: { singular: 'نقطة بيع', dual: 'نقطتا بيع', plural: 'نقاط بيع' },
   carWash: { singular: 'مغسلة', dual: 'مغسلتان', plural: 'مغاسل' },
   region: { singular: 'منطقة', dual: 'منطقتان', plural: 'مناطق' },

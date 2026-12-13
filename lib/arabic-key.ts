@@ -6,7 +6,8 @@
  */
 
 /**
- * Arabic name key: drop diacritics and tatweel, unify أ/إ/آ/ٱ → ا and ة → ه,
+ * Arabic name key: drop diacritics and tatweel, unify أ/إ/آ/ٱ → ا, ة → ه, ى → ي,
+ * ئ → ي and ؤ → و, drop a bare ء (so شاطئ = شاطىء),
  * drop the article ال from each word, collapse spaces, and drop a leading
  * place word (حي / مدينة / محافظة / منطقة).
  */
@@ -17,6 +18,10 @@ export function arabicKey(value: string): string {
     .replace(/ـ/g, '')
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ئ/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ء/g, '')
     .trim()
     .split(/\s+/)
     .filter(Boolean)

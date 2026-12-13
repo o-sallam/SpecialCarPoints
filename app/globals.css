@@ -3,31 +3,77 @@
 @tailwind utilities;
 
 /*
- * Admin content scrollbar. Only the admin <main> scrolls on desktop, so this
- * thin, rounded bar belongs to the content area and not the whole page.
- * scrollbar-gutter keeps the lane reserved, so content never shifts when a
- * short page hides the bar.
+ * Scrollbars — one thin, rounded style for every scrolling area (page, admin
+ * content, dialogs, tables, editors), in both themes.
+ *  - Chrome, Edge and Safari: the ::-webkit-scrollbar rules (no arrow
+ *    buttons, transparent track, a 4px pill that widens to 6px under the
+ *    pointer). The standard properties are kept away from them on purpose:
+ *    once scrollbar-width/-color is set, Chrome ignores these rules and draws
+ *    its own bar with arrows.
+ *  - Firefox: scrollbar-width: thin + scrollbar-color.
+ * The thumb is quiet at rest, firms up while the pointer is over the area
+ * that scrolls, and is strongest while dragged. Its colour comes from the
+ * text colour, so it follows the theme and the public palette. .no-scrollbar
+ * still hides a bar (higher specificity than these element-wide rules).
  */
-.admin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border-strong) transparent;
-  scrollbar-gutter: stable;
+:root {
+  --scrollbar-thumb: rgba(100, 116, 139, 0.38);
+  --scrollbar-thumb-hover: rgba(100, 116, 139, 0.58);
+  --scrollbar-thumb-active: rgba(100, 116, 139, 0.75);
 }
-.admin-scroll::-webkit-scrollbar {
+@supports (color: color-mix(in srgb, red 50%, transparent)) {
+  :root {
+    --scrollbar-thumb: color-mix(in srgb, var(--color-text) 22%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, var(--color-text) 38%, transparent);
+    --scrollbar-thumb-active: color-mix(in srgb, var(--color-text) 55%, transparent);
+  }
+}
+::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
-.admin-scroll::-webkit-scrollbar-track {
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
   background: transparent;
 }
-.admin-scroll::-webkit-scrollbar-thumb {
-  background-color: var(--color-border-strong);
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-thumb {
+  min-width: 40px;
+  min-height: 40px;
   border: 3px solid transparent;
   border-radius: 9999px;
+  background-color: var(--scrollbar-thumb);
   background-clip: padding-box;
 }
-.admin-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: var(--color-text-muted);
+:where(body *):hover::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb-hover);
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: var(--scrollbar-thumb-active);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  :where(body *):hover {
+    scrollbar-color: var(--scrollbar-thumb-hover) transparent;
+  }
+}
+
+/*
+ * Admin content: only the admin <main> scrolls on desktop. scrollbar-gutter
+ * keeps the lane reserved, so content never shifts when a short page hides
+ * the bar.
+ */
+.admin-scroll {
+  scrollbar-gutter: stable;
 }
 
 /*

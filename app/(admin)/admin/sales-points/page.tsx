@@ -1,10 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Braces, Check, Plus, Search, Star, X } from 'lucide-react'
+import { Braces, Check, FileJson, Plus, Search, Star, X } from 'lucide-react'
 import DataTable from '@/components/admin/DataTable'
 import ConfirmModal from '@/components/admin/ConfirmModal'
 import PointTypeBadge from '@/components/admin/PointTypeBadge'
@@ -23,6 +24,9 @@ import {
 } from '@/lib/point-type'
 
 type Row = Record<string, unknown>
+
+// The JSON import dialog loads only when opened.
+const PointJsonDialog = dynamic(() => import('@/components/admin/PointJsonDialog'), { ssr: false })
 
 // Fields the search box matches against (all display strings from the API).
 const SEARCH_KEYS = ['displayName', 'cityName', 'neighborhoodName', 'extraLabel']
@@ -48,6 +52,7 @@ export default function AdminSalesPointsList() {
   const [confirmBulk, setConfirmBulk] = useState(false)
   const [bulkSaving, setBulkSaving] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
 
   const items = data ?? []
 
@@ -247,6 +252,14 @@ export default function AdminSalesPointsList() {
             />
           </label>
           <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+          >
+            <FileJson className="h-4 w-4" aria-hidden="true" />
+            استيراد JSON
+          </button>
+          <button
             onClick={() => router.push('/admin/sales-points/new')}
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-on-primary)] transition-opacity hover:opacity-90"
           >
@@ -353,6 +366,10 @@ export default function AdminSalesPointsList() {
         onSelectionChange={setSelected}
         rowLabel={(item) => String(item.displayName ?? '')}
       />
+
+      {importOpen && (
+        <PointJsonDialog open mode="import" onOpenChange={setImportOpen} onImported={() => refresh()} />
+      )}
 
       <ConfirmModal
         isOpen={!!deleteId}

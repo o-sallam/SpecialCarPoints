@@ -13,7 +13,7 @@ import {
 } from '@/lib/data/point-list'
 import { getSession } from '@/lib/session'
 import { bulkTypeSchema, salesPointSchema } from '@/lib/validators'
-import { DEFAULT_POINT_TYPE } from '@/lib/point-type'
+import { buildPointDoc } from '@/lib/data/point-doc'
 import { z } from 'zod'
 
 /*
@@ -82,29 +82,7 @@ export async function POST(request: NextRequest) {
 
     const { db } = await connectToDatabase()
     const now = new Date()
-    const doc = {
-      cityId: new ObjectId(data.cityId),
-      neighborhoodId: data.neighborhoodId ? new ObjectId(data.neighborhoodId) : null,
-      extraLabel: data.extraLabel ?? null,
-      googleMapUrl: data.googleMapUrl,
-      vip: data.vip,
-      type: data.type ?? DEFAULT_POINT_TYPE,
-      active: data.active,
-      lat: data.lat,
-      lng: data.lng,
-      socialLinks: {
-        x: data.socialLinks.x || '',
-        facebook: data.socialLinks.facebook || '',
-        whatsapp: data.socialLinks.whatsapp || '',
-        linkedin: data.socialLinks.linkedin || '',
-        email: data.socialLinks.email || '',
-        messenger: data.socialLinks.messenger || '',
-        snapchat: data.socialLinks.snapchat || '',
-      },
-      legacyId: null,
-      createdAt: now,
-      updatedAt: now,
-    }
+    const doc = buildPointDoc(data, now)
 
     const result = await db.collection('sales_points').insertOne(doc)
     revalidateTag('places')

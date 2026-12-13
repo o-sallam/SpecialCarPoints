@@ -8,6 +8,7 @@ import { FormSkeleton } from '@/components/admin/loaders'
 import { Braces, Copy, Droplet, MapPin, Store } from 'lucide-react'
 import { POINT_TYPE_LABELS, POINT_TYPES } from '@/lib/point-type'
 import { copyText } from '@/lib/clipboard'
+import type { AddedPlaces } from './PointJsonDialog'
 import {
   emptyFormValues,
   formatJson,
@@ -127,7 +128,10 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing, point
   }
 
   // Fill every field from the JSON dialog (the admin still reviews and saves).
-  function applyJson(values: SalesPointData) {
+  // A city / district the dialog just created joins the select options first.
+  function applyJson(values: SalesPointData, added: AddedPlaces) {
+    if (added.cities.length) setCities((prev) => [...prev, ...added.cities])
+    if (added.neighborhoods.length) setNeighborhoods((prev) => [...prev, ...added.neighborhoods])
     setForm(values)
     setLatError('')
     setLngError('')
@@ -190,7 +194,9 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing, point
       {/* JSON shortcut: paste a point, start from the template, or copy one */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 py-3">
         <p className="text-sm text-[var(--color-text-secondary)]">
-          لديك البيانات جاهزة؟ أدخلها بصيغة JSON بدل تعبئة الحقول واحدًا واحدًا.
+          {isEditing
+            ? 'عدّل بيانات النقطة بصيغة JSON بدل تعبئة الحقول واحدًا واحدًا.'
+            : 'لديك البيانات جاهزة؟ أدخل نقطة أو عدة نقاط بصيغة JSON بدل تعبئة الحقول واحدًا واحدًا.'}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" onClick={() => setJsonOpen(true)} className="gap-2 rounded-full">
@@ -218,6 +224,11 @@ export default function SalesPointForm({ initialData, onSubmit, isEditing, point
           cities={cities}
           neighborhoods={neighborhoods}
           onApply={applyJson}
+          onImported={() => {
+            // a list of points was added directly: back to the list
+            router.push('/admin/sales-points')
+            router.refresh()
+          }}
           isEditing={isEditing}
           pointId={pointId}
         />
