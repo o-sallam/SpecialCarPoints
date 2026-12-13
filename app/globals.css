@@ -3,6 +3,16 @@
 @tailwind utilities;
 
 /*
+ * Admin pages keep the page scrollbar visible, so moving between pages never
+ * removes and re-adds it (that shifts the whole layout). The rule is released
+ * while a Radix dialog or sheet locks scrolling (it sets data-scroll-locked on
+ * <body>), so modals still lock the page behind them.
+ */
+html:has(.admin-shell):not(:has(body[data-scroll-locked])) {
+  overflow-y: scroll;
+}
+
+/*
  * Special Car — Design Token System
  * See DESIGN_TOKENS.md for the full reference.
  * Legacy variable names (--color-primary, --color-surface, …) are preserved

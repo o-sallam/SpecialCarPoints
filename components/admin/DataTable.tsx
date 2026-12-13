@@ -40,10 +40,12 @@ export default function DataTable({
   const colCount = columns.length + (hasActions ? 1 : 0)
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)]">
+    // Rounded body panel on a tinted frame. The inner box clips the header and rows to its corners.
+    <div className="rounded-[var(--radius-lg)] bg-[var(--color-background)] p-2">
+      <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
       <Table>
         <TableHeader>
-          <TableRow className="border-[var(--color-border)] hover:bg-transparent">
+          <TableRow className="border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-background)]">
             {columns.map((col) => (
               <TableHead
                 key={col.key}
@@ -116,6 +118,7 @@ export default function DataTable({
           )}
         </TableBody>
       </Table>
+      </div>
     </div>
   )
 }
